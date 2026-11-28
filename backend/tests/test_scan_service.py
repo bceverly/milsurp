@@ -654,6 +654,25 @@ class TestFailures:
         assert run.status == ScanStatus.FAILED
         assert "vendor returned 503" in run.error_message
 
+    def test_a_claim_that_fails_does_not_leave_the_shop_running(self, fake_site, monkeypatch):
+        """72 scans started at once used up the connection pool, and the one
+        whose database claim failed stayed "already running" in the process
+        -- refused by the scheduler every minute until a restart."""
+        from sqlalchemy.exc import TimeoutError as PoolTimeout
+
+        def no_connection(_site_id):
+            raise PoolTimeout("QueuePool limit of size 5 overflow 10 reached")
+
+        monkeypatch.setattr(scan_service, "_claim_site", no_connection)
+        with pytest.raises(PoolTimeout):
+            scan_service.run_scan(fake_site.id)
+        assert not scan_service.is_running(fake_site.id)
+
+        monkeypatch.undo()
+        FakeScraper.payload = [listing("a")]
+        run = scan_service.run_scan(fake_site.id)  # not ScanBusy
+        assert run
+
     def test_a_database_error_still_records_the_failure(self, fake_site, clean_db, monkeypatch):
         """An error that breaks the session must not leave the run "running".
 

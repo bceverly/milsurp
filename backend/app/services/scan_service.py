@@ -1583,7 +1583,18 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
     # application share. The dictionary above is per-process, so without this
     # both would scan the same vendor at once, at twice the request rate its
     # robots.txt asks for. Collectors Firearms answered that with 429s.
-    _claim_site(site_id)
+    try:
+        _claim_site(site_id)
+    except BaseException:
+        # Released here, because the try below that always releases it has not
+        # started yet. A claim that failed for want of a database connection
+        # -- 72 scans started by hand at once on 2026-11-27 -- otherwise left
+        # the shop "already running" in this process until it restarted, and
+        # the scheduler was refused it every minute without a word.
+        with _lock:
+            _running.pop(site_id, None)
+            _cancel_flags.pop(site_id, None)
+        raise
 
     config = get_config()
     started = time.monotonic()
