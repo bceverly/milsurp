@@ -135,11 +135,11 @@ class HyattGunsScraper(CatalogPagesScraper):
     def read_detail(self, item: ScrapedItem, html_text: str) -> None:
         read_detail(item, html_text)
 
-    def scrape(self, ctx: ScrapeContext):  # type: ignore[override]
+    def scrape(self, ctx: ScrapeContext):
         ctx.keep_at_least(self.base_url, self.min_request_delay)
         return super().scrape(ctx)
 
-    def _walk(self, ctx: ScrapeContext, source: dict[str, str]):  # type: ignore[override]
+    def _walk(self, ctx: ScrapeContext, source: dict[str, str]):
         """A section, page by page, following the pager."""
         url: str | None = source["url"]
         visited: set[str] = set()
