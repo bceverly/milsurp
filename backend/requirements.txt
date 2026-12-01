@@ -1,6 +1,6 @@
 # Web framework and server
 fastapi>=0.165.0,<1.0
-uvicorn[standard]>=0.54.0,<1.0
+uvicorn[standard]>=0.55.0,<1.0
 python-multipart>=0.0.34
 email-validator>=2.4.0
 
@@ -50,7 +50,7 @@ requests>=2.34.2
 # both fixed in 2.8.0. pip-audit did not know of either yet (2026-10-02).
 urllib3>=2.8.0
 beautifulsoup4>=4.15.0
-lxml>=6.1.3
+lxml>=6.2.0
 selenium>=4.54.0
 
 # OCR, for vendors that publish a scanned flyer instead of a catalog
