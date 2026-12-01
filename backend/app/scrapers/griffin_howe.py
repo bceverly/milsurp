@@ -19,8 +19,14 @@ class needs. robots.txt disallows ``/shop/category-`` (a dash, not the
 table ("Condition: Preowned"), which is what the description is taken from:
 make, model, gauge, barrels, chokes, chambers, stock dimensions.
 
-Not read: the gun room's rifles and handguns, optics, and the shop's apparel
-and accessories.
+**And since 2026-11-30, its used revolvers**: 39 that day, every one
+pre-owned and priced, antique Colts and Moore's Patents beside two Smith &
+Wesson 629s -- the most used .44 Magnums any shop in that day's survey had. They
+are a "product group" (``/shop/product-group/gun-room/used-revolvers/``) rather
+than a category, on one page, with the same cards; robots.txt allows the path.
+
+Not read: the gun room's rifles and other handguns, optics, and the shop's
+apparel and accessories.
 """
 
 from __future__ import annotations
@@ -44,7 +50,7 @@ class GriffinHoweScraper(WooCommerceScraper):
     base_url = SITE_BASE
     description = (
         "New Jersey gunmaker's gun room: pre-owned best guns and new over/unders, "
-        "side-by-sides and their own shotguns."
+        "side-by-sides and their own shotguns, and its used revolvers."
     )
     requires_browser = False
     default_interval_minutes = 1440
@@ -54,7 +60,13 @@ class GriffinHoweScraper(WooCommerceScraper):
     shipping_note = "No firearm shipping rate published; checked 2026-11-06"
     shipping_source = f"{SITE_BASE}terms-conditions/"
 
-    sources = ({"category": "Shotguns", "url": f"{SITE_BASE}shop/category/gun-room/shotguns/"},)
+    sources = (
+        {"category": "Shotguns", "url": f"{SITE_BASE}shop/category/gun-room/shotguns/"},
+        {
+            "category": "Used Revolvers",
+            "url": f"{SITE_BASE}shop/product-group/gun-room/used-revolvers/",
+        },
+    )
 
     #: The spec table ("Make | Piotti | Model | Round Body SLE | Gauge-Caliber
     #: | 20 Gauge ..."), which is the only description the page has.

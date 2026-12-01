@@ -9,7 +9,7 @@ which is the thing the base class is written against.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 import responses
@@ -274,12 +274,13 @@ class TestTheProductPage:
 
 
 class TestCollectorsFirearms:
-    def test_it_reads_only_military_antique_black_powder_and_shotgun_sections(self):
+    def test_it_reads_only_the_sections_it_was_asked_for(self):
         """They are a general dealer with 207,000 products, so every source has
-        to name a section that is surplus, collector, black powder or (since
-        2026-11-06) shotgun stock — never a parent like `/rifles/`, which also
-        holds sporting, tactical and rimfire, nor `/colt-guns/` beside its
-        black powder replicas."""
+        to name a section that is surplus, collector, black powder, (since
+        2026-11-06) shotgun or (since 2026-11-30) used or Smith & Wesson handgun
+        stock — never a parent like `/rifles/`, which also holds sporting,
+        tactical and rimfire, nor `/colt-guns/` beside its black powder
+        replicas, nor the brand-new handguns."""
         urls = [source["url"] for source in CollectorsFirearmsScraper.sources]
         words = (
             "military",
@@ -289,8 +290,11 @@ class TestCollectorsFirearms:
             "mauser",
             "blackpowder",
             "/product-category/shotguns/",
+            "/modern-handguns/pre-owned-handguns/",
+            "/modern-handguns/smith-and-wesson/",
         )
         assert all(any(word in url for word in words) for url in urls)
+        assert not any("brand-new" in url for url in urls)
         assert not any(url.rstrip("/").endswith("/colt-guns") for url in urls)
 
     def test_it_reads_the_five_sections_it_used_to_claim_did_not_exist(self):
@@ -323,17 +327,19 @@ class TestCollectorsFirearms:
         )
         assert not any(url.endswith(parent) for url in urls for parent in parents)
 
-    def test_it_scans_fortnightly_rather_than_daily(self):
+    def test_it_scans_daily_but_reads_each_section_in_full_weekly(self):
         """Their crawl delay is the cost: they ask for ten seconds, refuse at
-        ten, and get thirty here — so a pass over 691 listings is hours of
-        their bandwidth. Antique and collector stock does not turn over in a
-        day, and 20,160 minutes is the longest cadence the site list offers.
+        ten, and get thirty here — so a full pass is hours of their bandwidth,
+        and antique and collector stock does not turn over in a day. Daily
+        since 2026-11-30 only for the used handguns' newest pages; every
+        section is still read in full about once a week.
 
         Thirty rather than twenty because twenty was refused too once this
         scraper grew to nine sections. The back-off would find the working pace
         on its own, one 429 at a time; starting above it means not provoking
         one."""
-        assert CollectorsFirearmsScraper.default_interval_minutes == 20_160
+        assert CollectorsFirearmsScraper.default_interval_minutes == 1440
+        assert timedelta(days=6) < CollectorsFirearmsScraper.FULL_EVERY <= timedelta(days=7)
         assert CollectorsFirearmsScraper.min_request_delay == 30.0
 
     CF = "https://collectorsfirearms.com/"

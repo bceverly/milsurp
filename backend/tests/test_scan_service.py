@@ -10,7 +10,7 @@ import dataclasses
 from datetime import timedelta
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from app.models import (
     ArmoryStatus,
@@ -61,10 +61,19 @@ class FakeScraper(SiteScraper):
     saw_stored_categories: set[str] = set()
     #: Likewise for the pages the shop's recent email linked to.
     saw_email_pages: list[str] = []
+    #: Likewise for when each section was last read in full.
+    saw_sections_read_at: dict = {}
+    #: Keys to ask the context about, and the sections it said they are under.
+    ask_stored: list[str] = []
+    saw_stored: dict = {}
 
     def scrape(self, ctx):
         type(self).saw_stored_categories = set(ctx.stored_categories)
         type(self).saw_email_pages = list(ctx.email_pages)
+        type(self).saw_sections_read_at = {
+            category: ctx.section_read_at(category) for category in ctx.stored_categories
+        }
+        type(self).saw_stored = {key: ctx.stored_category(key) for key in self.ask_stored}
         if self.raise_resting is not None:
             raise HostResting(self.base_url, self.raise_resting)
         if self.raise_error:
@@ -396,6 +405,48 @@ class TestAScanThatSuddenlyReadsFarLessDeListsNothing:
         from app.scrapers.hunters_lodge import HuntersLodgeScraper
 
         assert HuntersLodgeScraper.max_delist_share is None
+
+
+class TestWhatTheScanKnowsOfEachSection:
+    """Collectors Firearms reads two sections a few pages deep each day and in
+    full each week, and it decides which from these two answers."""
+
+    def test_a_section_was_read_in_full_when_its_oldest_listing_was_seen(self, fake_site, clean_db):
+        """A partial read of the newest pages keeps the newest sighting fresh
+        every day; only a full read brings the oldest forward."""
+        FakeScraper.payload = [listing("old", category="Used"), listing("new", category="Used")]
+        scan_service.run_scan(fake_site.id)
+        week_ago = utcnow() - timedelta(days=6)
+        clean_db.execute(
+            update(Item).where(Item.external_key == "old").values(last_seen_at=week_ago)
+        )
+        clean_db.commit()
+        scan_service.run_scan(fake_site.id)  # whatever this scan reads, it starts with these
+        read_at = FakeScraper.saw_sections_read_at["Used"]
+        assert abs((read_at - as_utc(week_ago)).total_seconds()) < 1
+
+    def test_a_listing_taken_down_no_longer_holds_its_section_back(self, fake_site, clean_db):
+        FakeScraper.payload = [listing("gone", category="Used"), listing("here", category="Used")]
+        scan_service.run_scan(fake_site.id)
+        clean_db.execute(
+            update(Item)
+            .where(Item.external_key == "gone")
+            .values(is_active=False, last_seen_at=utcnow() - timedelta(days=30))
+        )
+        clean_db.commit()
+        scan_service.run_scan(fake_site.id)
+        read_at = FakeScraper.saw_sections_read_at["Used"]
+        assert as_utc(utcnow()) - read_at < timedelta(hours=1)
+
+    def test_the_section_a_listing_is_stored_under(self, fake_site):
+        FakeScraper.payload = [listing("a", category="Military Handguns")]
+        scan_service.run_scan(fake_site.id)
+        FakeScraper.ask_stored = ["a", "never-seen"]
+        try:
+            scan_service.run_scan(fake_site.id)
+        finally:
+            FakeScraper.ask_stored = []
+        assert FakeScraper.saw_stored == {"a": "Military Handguns", "never-seen": None}
 
 
 class TestPagesOnlyTheShopsEmailLeadsTo:

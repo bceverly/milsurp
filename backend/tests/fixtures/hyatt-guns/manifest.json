@@ -1,0 +1,22 @@
+{
+  "slug": "hyatt-guns",
+  "recorded_at": "2026-11-30T23:01:06+00:00",
+  "pages": [
+    {
+      "url": "https://www.hyattpolice.com/used-handguns/",
+      "file": "0001.html.gz"
+    },
+    {
+      "url": "https://www.hyattpolice.com/astra-a-100-9mm-pistol-used-in-good-condition.html",
+      "file": "0002.html.gz"
+    },
+    {
+      "url": "https://www.hyattpolice.com/beretta-87bb-22lr-pistol-used-in-good-condition.html",
+      "file": "0003.html.gz"
+    },
+    {
+      "url": "https://www.hyattpolice.com/beretta-92fs-9mm-pistol-used-in-good-condition-with-box-made-in-italy-p-1370841.html",
+      "file": "0004.html.gz"
+    }
+  ]
+}

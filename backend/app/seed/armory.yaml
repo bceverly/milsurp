@@ -5735,6 +5735,9 @@ models:
 - name: APC9K
   status: merged
   enabled: false
+- name: APX1
+  status: merged
+  enabled: false
 - name: APXA1
   status: merged
   enabled: false
@@ -8465,6 +8468,7 @@ models:
 - name: Beretta APX
   aliases:
   - APXA1
+  - APX1
   kind: pistol
   country: Italy
   calibers:
@@ -18747,11 +18751,8 @@ models:
 - name: CZ 50
   kind: pistol
   country: Czech Republic
-  calibers:
-  - .32 ACP
-  manufacturers:
-  - CZ
-  status: approved
+  status: merged
+  enabled: false
 - name: CZ-50
   aliases:
   - CZ50
@@ -34665,6 +34666,9 @@ models:
 - name: LNIB 19
   status: pending
   enabled: false
+- name: LNIB 320
+  status: pending
+  enabled: false
 - name: LNIB MODEL 47
   status: pending
   enabled: false
@@ -39507,6 +39511,9 @@ models:
   status: approved
 - name: MODEL OF 1855
   status: merged
+  enabled: false
+- name: Model of 1886
+  status: pending
   enabled: false
 - name: Model of 1894
   kind: revolver
@@ -51201,6 +51208,19 @@ models:
   manufacturers:
   - Savage
   status: approved
+- name: Savage Model 93
+  aliases:
+  - Savage 93
+  - Savage 93R17
+  - Savage Model 93R17
+  - Savage 93FV
+  - Savage 93 FVSS
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Savage
+  modern_production: true
+  status: approved
 - name: Savage Stance
   aliases:
   - Stance
@@ -52993,6 +53013,8 @@ models:
   - M18X
   - M17X
   - P320X
+  - Sig 320 Legion
+  - 320 Legion
   kind: pistol
   country: United States
   calibers:
@@ -72200,6 +72222,8 @@ models:
   - VZ-50
   - CZ-50
   - CZ50
+  - VZ50
+  - CZ 50
   kind: pistol
   country: Czech Republic
   calibers:
@@ -72208,6 +72232,9 @@ models:
   - CZ
   capacity: 8
   status: approved
+- name: VZ50
+  status: merged
+  enabled: false
 - name: VZ 52
   kind: rifle
   country: Czech Republic
@@ -75223,6 +75250,16 @@ models:
 - name: Winchester Model 75
   aliases:
   - FINISH WINCHESTER MODEL 75
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Winchester
+  status: approved
+- name: Winchester Model 770
+  aliases:
+  - Winchester 770
+  - Win 770
+  - Winchester M770
   kind: rifle
   country: United States
   manufacturers:

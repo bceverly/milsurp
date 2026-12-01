@@ -132,6 +132,46 @@ class TestDavidCondon:
             True,
         )
 
+    @pytest.mark.parametrize(
+        ("name", "title"),
+        [
+            (
+                "(SOLD) WW2 WINCHESTER U.S. M1 .30 CAL. CARBINE",
+                "WW2 WINCHESTER U.S. M1 .30 CAL. CARBINE",
+            ),
+            ("(SOLD)- EUROARMS PATTERN 1857 TWO-BAND", "EUROARMS PATTERN 1857 TWO-BAND"),
+            ("(SOLD)WINCHESTER MODEL 1894 .25-35 WCF", "WINCHESTER MODEL 1894 .25-35 WCF"),
+            (
+                "31265- SOLD- CIVIL WAR SPRINGFIELD U.S. MODEL 1816",
+                "31265- CIVIL WAR SPRINGFIELD U.S. MODEL 1816",
+            ),
+            (
+                "32049 SOLD GERMAN SCHRODER PATENT NEEDLE-FIRE",
+                "32049 GERMAN SCHRODER PATENT NEEDLE-FIRE",
+            ),
+            (
+                "31404- (SOLD) MEXICAN WAR SPRINGFIELD MODEL 1842",
+                "31404- MEXICAN WAR SPRINGFIELD MODEL 1842",
+            ),
+        ],
+    )
+    def test_a_name_says_sold_however_it_is_written(self, name, title):
+        # Seen on the shop 2026-11-30, every one still carrying its last price.
+        page = f"""<div class="product-list">
+  <a href="/inventory/US Military Longarms/a-thing-31265">
+    <span class="product-name">{name}</span><span class="product-price">$950.00</span>
+  </a></div>"""
+        (item,) = david_condon.parse_page(page, "https://www.davidcondon.com/inventory/us", "U")
+        assert (item.title, item.price, item.is_sold) == (title, 950.0, True)
+
+    def test_a_name_that_only_mentions_sold_is_not_sold(self):
+        page = """<div class="product-list">
+  <a href="/inventory/US Military Longarms/a-thing-31266">
+    <span class="product-name">31266- SOLDIER'S CIVIL WAR MUSKET</span><span class="product-price">$950.00</span>
+  </a></div>"""
+        (item,) = david_condon.parse_page(page, "https://www.davidcondon.com/inventory/us", "U")
+        assert (item.title, item.is_sold) == ("31266- SOLDIER'S CIVIL WAR MUSKET", False)
+
     def test_the_product_page_can_say_sold_too(self):
         item = david_condon.parse_page(
             CONDON_PAGE, "https://www.davidcondon.com/inventory/foreign-military-longarms", "F"

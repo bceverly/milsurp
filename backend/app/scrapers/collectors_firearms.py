@@ -44,6 +44,14 @@ publishes an empty firearms leaf.
   fetched once per listing ever, so it is the *first* scan that is long and
   later ones are short.
 
+**Since 2026-11-30 it also reads two sections of used handguns, on a
+different rhythm.** Pre-Owned Handguns (about 910) and Smith & Wesson (about
+250) were asked for to find a used .44 Magnum revolver, and a gun like that is
+sold within days, so a weekly pass is too slow for them. Both list newest first,
+so a daily scan reads only their first few pages, where new arrivals land, and
+every section -- these two included -- is still read in full once a week, which
+is what notices a sold gun has gone. See :meth:`CollectorsFirearmsScraper._stream`.
+
 Their robots.txt also disallows about a dozen individual pages deep inside
 categories we do not read. If one ever appears in a section we do, the walk
 stops there with a warning rather than failing the scan.
@@ -53,7 +61,8 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
+from typing import ClassVar
 
 from bs4 import Tag
 
@@ -83,10 +92,16 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
     newsletter_note = "Newsletter signup page (Mailchimp)"
     description = (
         "Houston collector dealer trading since 1975. Their military, antique, "
-        "black powder and shotgun sections are read; the rest of their general catalog is not."
+        "black powder, shotgun, used handgun and Smith & Wesson sections are read; "
+        "the rest of their general catalog is not."
     )
     requires_browser = False
-    #: Every two weeks, which is the longest cadence the site list offers.
+    #: Daily since 2026-11-30, for the two used-handgun sections' newest pages.
+    #: Every section is still read in full only once a week -- see FULL_EVERY --
+    #: so the paragraphs below about the cost of a full pass still hold; they
+    #: are what sets that weekly rhythm now, not this one.
+    #:
+    #: It was every two weeks, which is the longest cadence the site list offers.
     #:
     #: This was daily, and daily was defensible when it read two sections. It
     #: reads twenty-six now, and their crawl delay is the real cost: they ask for ten
@@ -101,7 +116,28 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
     #: listing ever — but the catalog pages alone are still ~70 requests at
     #: thirty seconds each (~130 with the shotguns), so the cadence is set for the
     #: work, not the diff.
-    default_interval_minutes = 20_160
+    default_interval_minutes = 1440
+
+    #: How often each section is read in full. A section read more recently
+    #: than this is skipped, except the HEAD_PAGES ones, whose first pages are
+    #: read every scan. Twelve hours short of a week, so a daily scan that
+    #: drifts a little later each day still lands its full read on the seventh.
+    FULL_EVERY = timedelta(days=7) - timedelta(hours=12)
+
+    #: The sections read a few pages deep on every scan, and how many pages:
+    #: ten guns a page, newest first, so five is about the last fifty in.
+    HEAD_PAGES: ClassVar[dict[str, int]] = {"Pre-Owned Handguns": 5, "Smith & Wesson Handguns": 5}
+
+    #: Product pages fetched per scan, at most. Each is fetched once per
+    #: listing ever, and the two handgun sections arrived with about 1,150 of
+    #: them: two hours of requests at thirty seconds a piece, every one at once,
+    #: would be about ten hours of somebody else's server on the first pass.
+    #: A listing past the limit is kept from its catalog card -- title, price,
+    #: one photograph -- and gets its product page on a later scan.
+    MAX_DETAILS_PER_SCAN = 240
+
+    #: Product pages fetched so far this scan. Reset at the top of every scan.
+    _details_fetched = 0
 
     #: Thirty seconds, not the ten their robots.txt asks for. The first scan
     #: kept to ten exactly and was refused with a 429 after sixteen minutes and
@@ -232,6 +268,17 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
                 ("Other Shotguns", "other-shotguns"),  # 8
             )
         ),
+        # The used handguns, added 2026-11-30, last so that a military or
+        # antique handgun filed in a section above is read there first. A used
+        # Smith & Wesson is in both; the first wins, as for the shotguns.
+        {
+            "category": "Pre-Owned Handguns",  # ~910, 91 pages
+            "url": f"{SITE_BASE}product-category/modern-handguns/pre-owned-handguns/",
+        },
+        {
+            "category": "Smith & Wesson Handguns",  # ~250, 25 pages
+            "url": f"{SITE_BASE}product-category/modern-handguns/smith-and-wesson/",
+        },
     )
 
     def item_from_card(self, card: Tag, page_url: str, category: str) -> ScrapedItem | None:
@@ -286,10 +333,29 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
             ctx.keep_at_least(self.base_url, self.min_request_delay)
         self._detail_failures = 0
         self._gave_up_on_details = False
+        self._details_fetched = 0
+
+        # Which sections are due a full read, decided before anything is
+        # walked, so that every section read only in part is already declared
+        # unread when the first card is looked at. See _walk().
+        now = datetime.now(UTC)
+        due = {source["url"]: self._due(ctx, source, now) for source in self.sources}
+        for source in self.sources:
+            if not due[source["url"]]:
+                ctx.not_read(source.get("category"))
 
         changed_since = self._changed_since(ctx)
         seen: set[str] = set()
         for source in self.sources:
+            category = source.get("category")
+            if not due[source["url"]]:
+                pages = self.HEAD_PAGES.get(category or "")
+                if pages:
+                    ctx.log(f"{category}: the newest {pages} page(s); read in full weekly.")
+                    yield from self._walk(ctx, {**source, "max_pages": str(pages)}, seen)
+                else:
+                    ctx.log(f"{category}: read in full within the week; skipping it.")
+                continue
             unchanged = changed_since is not None and source["url"] in changed_since
             if unchanged and not ctx.holds_category(source.get("category")):
                 # Unchanged, and never read. Skipping here would be permanent:
@@ -306,6 +372,51 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
                 ctx.not_read(source.get("category"))
                 continue
             yield from self._walk(ctx, source, seen)
+
+    def _due(self, ctx: ScrapeContext, source: dict[str, str], now: datetime) -> bool:
+        """Whether this section is due a full read on this scan.
+
+        Due when it has never been read in full -- nothing stored from it -- or
+        its last full read is FULL_EVERY old. "Read in full" is the oldest
+        sighting among its listings still up; see ScrapeContext.section_read_at.
+        """
+        read_at = ctx.section_read_at(source.get("category"))
+        return read_at is None or now - read_at >= self.FULL_EVERY
+
+    def _walk(
+        self, ctx: ScrapeContext, source: dict[str, str], seen: set[str]
+    ) -> Iterator[ScrapedItem]:
+        """Walk one section, leaving alone any gun stored under one not read in full.
+
+        A used Smith & Wesson is in both handgun sections, and a Victory in
+        Military Handguns as well. On a day one of those is read only in part
+        or not at all, the same gun met in another would be filed there
+        instead -- and filed back on the next full read, a different section
+        every few days. So a gun stored under a section this scan does not read
+        in full is passed over wherever else it turns up; that section is
+        declared unread, which keeps it listed, and its own full read updates it.
+        """
+        category = source.get("category")
+        for item in super()._walk(ctx, source, seen):
+            stored = ctx.stored_category(item.external_key)
+            if stored and stored != category and stored in ctx.unread_categories:
+                continue
+            yield item
+
+    def with_detail(self, ctx: ScrapeContext, item: ScrapedItem) -> ScrapedItem:
+        """The product page, while this scan has MAX_DETAILS_PER_SCAN to spend."""
+        if not ctx.needs_detail(item.external_key) or self._gave_up_on_details:
+            return item
+        if self._details_fetched >= self.MAX_DETAILS_PER_SCAN:
+            if self._details_fetched == self.MAX_DETAILS_PER_SCAN:
+                ctx.log(
+                    f"{self.MAX_DETAILS_PER_SCAN} product pages read; the rest keep their "
+                    f"catalog entry until a later scan."
+                )
+                self._details_fetched += 1
+            return item
+        self._details_fetched += 1
+        return super().with_detail(ctx, item)
 
     def _changed_since(self, ctx: ScrapeContext) -> set[str] | None:
         """The sources whose category has *not* changed since we last succeeded.

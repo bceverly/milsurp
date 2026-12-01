@@ -321,8 +321,14 @@ class WooCommerceScraper(SiteScraper):
         url: str | None = source["url"]
         visited: set[str] = set()
         pages = 0
+        # A source may ask for only its first few pages -- the newest, on a shop
+        # that lists newest first. Whoever asks declares the section unread, so
+        # the listings past the last page read are not taken as withdrawn.
+        limit = min(self.max_pages_per_source, ctx.scraping.max_pages)
+        if source.get("max_pages"):
+            limit = min(limit, int(source["max_pages"]))
 
-        while url and pages < min(self.max_pages_per_source, ctx.scraping.max_pages):
+        while url and pages < limit:
             ctx.check_stop()
             if url in visited:
                 # A "next" link that points back into the pages already read.

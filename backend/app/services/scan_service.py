@@ -1684,6 +1684,30 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
                 if category
             }
 
+            # When each section was last read in full: the oldest sighting
+            # among its listings still up. See ScrapeContext.section_read_at().
+            sections_read_at = {
+                category: stamp
+                for category, oldest in session.execute(
+                    select(Item.category, func.min(Item.last_seen_at))
+                    .where(
+                        Item.site_id == site.id,
+                        Item.is_active.is_(True),
+                        Item.category.is_not(None),
+                    )
+                    .group_by(Item.category)
+                ).all()
+                if category and (stamp := as_utc(oldest)) is not None
+            }
+
+            def stored_category(external_key: str) -> str | None:
+                """The section this listing is filed under, if it is stored at all."""
+                return session.execute(
+                    select(Item.category).where(
+                        Item.site_id == site.id, Item.external_key == external_key
+                    )
+                ).scalar_one_or_none()
+
             ctx = ScrapeContext(
                 config,
                 progress=log,
@@ -1693,6 +1717,8 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
                 last_success_at=as_utc(site.last_success_at),
                 stored_categories=stored_categories,
                 email_pages=email_pages(session, site),
+                sections_read_at=sections_read_at,
+                stored_category=stored_category,
             )
             seen_at = utcnow()
             #: Set only when the run ended because a host was resting; read in

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 
+from .action_firearms import ActionFirearmsScraper
 from .aim_surplus import AimSurplusScraper
 from .allegheny_arsenal import AlleghenyArsenalScraper
 from .ancestry_guns import AncestryGunsScraper
@@ -61,6 +62,7 @@ from .griffin_howe import GriffinHoweScraper
 from .gunprime import GunPrimeScraper
 from .horse_soldier import HorseSoldierScraper
 from .hunters_lodge import HuntersLodgeScraper
+from .hyatt_guns import HyattGunsScraper
 from .ima_usa import ImaUsaScraper
 from .impact_guns import ImpactGunsScraper
 from .james_river_armory import JamesRiverArmoryScraper
@@ -91,6 +93,7 @@ from .rainier_arms import RainierArmsScraper
 from .rcf_guns import RcfGunsScraper
 from .recoil_gun_works import RecoilGunWorksScraper
 from .royal_tiger import RoyalTigerScraper
+from .safeside_tactical import SafeSideTacticalScraper
 from .sarco import SarcoScraper
 from .shoot_it import ShootItScraper
 from .silencer_central import SilencerCentralScraper
@@ -211,6 +214,9 @@ SCRAPER_CLASSES: tuple[type[SiteScraper], ...] = (
     DoubleShotgunsScraper,
     GriffinHoweScraper,
     VintageDoublesScraper,
+    ActionFirearmsScraper,
+    HyattGunsScraper,
+    SafeSideTacticalScraper,
 )
 
 _REGISTRY: dict[str, type[SiteScraper]] = {cls.slug: cls for cls in SCRAPER_CLASSES}

@@ -13,7 +13,9 @@ shop writes at the head of the description.
 
 **Sold stock stays up**, three ways, and each is read as sold: a name starting
 "SOLD-", a price of $0.00, and "(SOLD)" at the end of the description on the
-product page. About half the foreign longarms were one or another when this
+product page. The name is written several ways -- "SOLD-", "(SOLD)", "(SOLD)-",
+and behind the stock number, "31265- SOLD-" or "32049 SOLD" -- and a sold name
+can keep its last price, so the name alone has to say it. About half the foreign longarms were one or another when this
 was written.
 
 The product page is read once per listing, for the description and the
@@ -51,7 +53,11 @@ SOURCES = (
 )
 
 _STOCK_NUMBER = re.compile(r"-(\d{3,7})/?$")
-_SOLD_NAME = re.compile(r"^\s*SOLD\s*[-\u2013\u2014:]?\s*", re.I)
+#: "SOLD" at the head of a name, bare or in brackets, perhaps behind the stock
+#: number, which is kept.
+_SOLD_NAME = re.compile(
+    r"^(\s*\d{3,7}\s*[-\u2013\u2014:]?\s*)?\(?\s*SOLD\b\s*\)?\s*[-\u2013\u2014:]?\s*", re.I
+)
 _SOLD_NOTE = re.compile(r"\(\s*SOLD\s*\)", re.I)
 _GALLERY = re.compile(r"SetActiveImage\s*\(\s*'([^']+\.(?:jpe?g|png|gif|webp))'", re.I)
 
@@ -72,7 +78,7 @@ def parse_page(html_text: str, page_url: str, category: str) -> list[ScrapedItem
             continue
         title = normalize_whitespace(name.get_text(" ", strip=True))
         sold = bool(_SOLD_NAME.match(title))
-        title = _SOLD_NAME.sub("", title).rstrip(" .")
+        title = _SOLD_NAME.sub(lambda m: m.group(1) or "", title, count=1).rstrip(" .")
         if not title:
             continue
         price_tag = link.select_one(".product-price")

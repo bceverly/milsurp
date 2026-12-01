@@ -13,11 +13,13 @@ emptied them.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from app.scrapers.base import ScrapedItem
 from app.scrapers.collectors_firearms import CollectorsFirearmsScraper
+from app.scrapers.woocommerce import WooCommerceScraper
 
 #: Two sections edited long ago, two edited since. Only the paths matter.
 SITEMAP = """<?xml version="1.0" encoding="UTF-8"?>
@@ -158,3 +160,169 @@ class TestTheContextAnswersTheQuestion:
         context = ctx_factory(stored_categories={"Lugers"})
         assert context.holds_category(None) is False
         assert context.holds_category("") is False
+
+
+class TestTheUsedHandgunsAreReadDaily:
+    """Pre-Owned Handguns and Smith & Wesson, added 2026-11-30.
+
+    The rest of this shop is collector stock that sits for months and is read
+    in full once a week. A used .44 Magnum revolver is gone in days, so these
+    two have their newest pages read on every scan -- and are still read in
+    full weekly, because that is the only thing that notices a gun has sold.
+    """
+
+    HANDGUNS = ("Pre-Owned Handguns", "Smith & Wesson Handguns")
+
+    def walked(self, context, monkeypatch):
+        """Each section the run walked, and how many pages it asked for."""
+        scraper = CollectorsFirearmsScraper()
+        walked = {}
+
+        def record(_self, _ctx, source, _seen):
+            walked[source["category"]] = source.get("max_pages")
+            return iter(())
+
+        monkeypatch.setattr(WooCommerceScraper, "_walk", record)
+        list(scraper._stream(context))
+        return walked
+
+    def every_section(self, when):
+        return {source["category"]: when for source in CollectorsFirearmsScraper.sources}
+
+    @pytest.fixture
+    def read(self, ctx_factory):
+        """A context whose sections were each last read in full at ``when``."""
+
+        def build(sections_read_at):
+            context = ctx_factory(
+                stored_categories=set(sections_read_at),
+                sections_read_at=sections_read_at,
+            )
+            context.get_text = lambda url, **_: "<urlset/>"  # type: ignore[method-assign]
+            return context
+
+        return build
+
+    def test_between_full_reads_only_the_handgun_sections_newest_pages_are_read(
+        self, read, monkeypatch
+    ):
+        yesterday = datetime.now(UTC) - timedelta(days=1)
+        context = read(self.every_section(yesterday))
+        assert self.walked(context, monkeypatch) == dict.fromkeys(self.HANDGUNS, "5")
+
+    def test_every_section_read_only_in_part_or_not_at_all_is_declared_unread(
+        self, read, monkeypatch
+    ):
+        """Which keeps the listings past page five, and the week's collector
+        stock, from being taken as withdrawn."""
+        yesterday = datetime.now(UTC) - timedelta(days=1)
+        context = read(self.every_section(yesterday))
+        self.walked(context, monkeypatch)
+        assert context.unread_categories == {
+            source["category"] for source in CollectorsFirearmsScraper.sources
+        }
+
+    def test_a_week_on_each_section_is_read_in_full(self, read, monkeypatch):
+        week_ago = datetime.now(UTC) - timedelta(days=7)
+        context = read(self.every_section(week_ago))
+        walked = self.walked(context, monkeypatch)
+        assert walked["Pre-Owned Handguns"] is None
+        assert walked["Foreign Military Rifles"] is None
+        assert "Pre-Owned Handguns" not in context.unread_categories
+
+    def test_a_section_never_read_is_read_in_full_at_once(self, read, monkeypatch):
+        yesterday = datetime.now(UTC) - timedelta(days=1)
+        sections = self.every_section(yesterday)
+        del sections["Smith & Wesson Handguns"]
+        walked = self.walked(read(sections), monkeypatch)
+        assert walked["Smith & Wesson Handguns"] is None
+        assert walked["Pre-Owned Handguns"] == "5"
+
+    def test_the_handgun_sections_are_leaves_and_come_last(self):
+        """Last, so a military handgun is read from Military Handguns first."""
+        tail = [source["category"] for source in CollectorsFirearmsScraper.sources[-2:]]
+        assert tail == list(self.HANDGUNS)
+
+
+class TestAGunInTwoSectionsStaysInOne:
+    """A used Smith & Wesson is in both handgun sections; a Victory in Military
+    Handguns as well. Filed under whichever was read that day, it would move
+    section every few days."""
+
+    def run(self, ctx_factory, monkeypatch, *, stored, unread, category="Smith & Wesson Handguns"):
+        context = ctx_factory(stored_category=stored.get)
+        for name in unread:
+            context.not_read(name)
+        cards = [ScrapedItem(external_key=key, url=f"u/{key}", title=key) for key in ("a", "b")]
+        monkeypatch.setattr(WooCommerceScraper, "_walk", lambda *_args: iter(cards))
+        source = {"category": category, "url": "x"}
+        return [
+            item.external_key for item in CollectorsFirearmsScraper()._walk(context, source, set())
+        ]
+
+    def test_a_gun_filed_under_a_section_not_read_in_full_today_is_passed_over(
+        self, ctx_factory, monkeypatch
+    ):
+        keys = self.run(
+            ctx_factory,
+            monkeypatch,
+            stored={"a": "Pre-Owned Handguns"},
+            unread={"Pre-Owned Handguns", "Smith & Wesson Handguns"},
+        )
+        assert keys == ["b"]
+
+    def test_its_own_section_still_reads_it_even_in_part(self, ctx_factory, monkeypatch):
+        """Its price and its being there are worth having from the newest pages."""
+        keys = self.run(
+            ctx_factory,
+            monkeypatch,
+            stored={"a": "Smith & Wesson Handguns"},
+            unread={"Smith & Wesson Handguns"},
+        )
+        assert keys == ["a", "b"]
+
+    def test_once_its_section_is_read_in_full_the_order_of_sources_decides(
+        self, ctx_factory, monkeypatch
+    ):
+        keys = self.run(ctx_factory, monkeypatch, stored={"a": "Military Handguns"}, unread=set())
+        assert keys == ["a", "b"]
+
+
+class TestProductPagesArePaced:
+    """About 1,150 product pages arrived with the handgun sections: ten hours at
+    thirty seconds each if fetched at once."""
+
+    def test_past_the_limit_a_listing_keeps_its_catalog_card(self, ctx_factory, monkeypatch):
+        fetched = []
+
+        def detail(_self, _ctx, item):
+            fetched.append(item.external_key)
+            return item
+
+        monkeypatch.setattr(WooCommerceScraper, "with_detail", detail)
+        scraper = CollectorsFirearmsScraper()
+        monkeypatch.setattr(scraper, "MAX_DETAILS_PER_SCAN", 2)
+        lines = []
+        context = ctx_factory(progress=lines.append)
+        items = [ScrapedItem(external_key=k, url=f"u/{k}", title=k) for k in "abcd"]
+        assert [scraper.with_detail(context, item).external_key for item in items] == list("abcd")
+        assert fetched == ["a", "b"]
+        assert sum("product pages read" in line for line in lines) == 1
+
+    def test_a_listing_already_complete_costs_nothing(self, ctx_factory, monkeypatch):
+        monkeypatch.setattr(
+            WooCommerceScraper, "with_detail", lambda *_: pytest.fail("fetched a page")
+        )
+        scraper = CollectorsFirearmsScraper()
+        context = ctx_factory(needs_detail=lambda _key: False)
+        item = ScrapedItem(external_key="a", url="u/a", title="a")
+        assert scraper.with_detail(context, item) is item
+        assert scraper._details_fetched == 0
+
+
+class TestTheNewQuestionsStandalone:
+    def test_with_nothing_known_every_section_is_unread_and_every_gun_new(self, ctx_factory):
+        context = ctx_factory()
+        assert context.section_read_at("Pre-Owned Handguns") is None
+        assert context.section_read_at(None) is None
+        assert context.stored_category("a") is None

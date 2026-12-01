@@ -19,7 +19,7 @@ import logging
 import os
 import re
 import time
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
@@ -215,8 +215,17 @@ class ScrapeContext:
         last_success_at: datetime | None = None,
         stored_categories: Iterable[str] | None = None,
         email_pages: Iterable[str] | None = None,
+        sections_read_at: Mapping[str, datetime] | None = None,
+        stored_category: Callable[[str], str | None] | None = None,
     ) -> None:
         self.config = config
+        #: Per section, when its listings still up were all last seen together:
+        #: the oldest sighting among them, which is when the section was last
+        #: read in full. Empty by default; see section_read_at().
+        self._sections_read_at: dict[str, datetime] = dict(sections_read_at or {})
+        # Answers "which section is this listing stored under?". None by
+        # default, so a scraper used standalone treats every listing as new.
+        self._stored_category = stored_category or (lambda _key: None)
         #: Pages on this shop's site that its recent marketing email linked to,
         #: for a scraper whose listings only an email can lead to. Empty by
         #: default; see SiteScraper.is_email_page().
@@ -364,6 +373,23 @@ class ScrapeContext:
         cost of never reading one is a gap nobody sees.
         """
         return bool(category) and category in self.stored_categories
+
+    def section_read_at(self, category: str | None) -> datetime | None:
+        """When this section was last read in full, or None if never.
+
+        Answered from the *oldest* sighting among the section's listings still
+        up, not the newest: a scraper that reads only a section's first few
+        pages on most runs keeps the newest sighting fresh every day, and only a
+        full read brings the oldest one forward. None for a section with
+        nothing stored, which a scraper should take as "read it all now".
+        """
+        if not category:
+            return None
+        return self._sections_read_at.get(category)
+
+    def stored_category(self, external_key: str) -> str | None:
+        """The section this listing is stored under, or None if it is new here."""
+        return self._stored_category(external_key)
 
     @property
     def stopped(self) -> bool:

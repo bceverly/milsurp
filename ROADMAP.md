@@ -46,7 +46,7 @@ the whole catalog as JSON to the widget that draws the grid. See
 | [Royal Tiger Imports](https://royaltigerimports.com/) | `royal-tiger` | Headless Chrome — infinite scroll, "Load More", classic pagination, Elementor gallery |
 | [Empire Arms](https://www.empirearms.com/) | `empire-arms` | Static HTML, thumbnail-delimited block parsing; the dated "New Stuff" lists its email links, while current |
 | [Hunter's Lodge](https://www.hunterslodge.com/) | `hunters-lodge` | OCR of a scanned magazine flyer |
-| [Collectors Firearms](https://collectorsfirearms.com/) | `collectors-firearms` | WooCommerce base class — category pages, path pagination; since 2026-11-06 the eleven shotgun leaves too, a trailing "NEW" marking a new gun |
+| [Collectors Firearms](https://collectorsfirearms.com/) | `collectors-firearms` | WooCommerce base class — category pages, path pagination; since 2026-11-06 the eleven shotgun leaves too, a trailing "NEW" marking a new gun; since 2026-11-30 the used and Smith & Wesson handguns, newest five pages daily and every section in full weekly |
 | [Ancestry Guns](https://www.ancestryguns.com/) | `ancestry-guns` | WooCommerce — one selector (their `h2` is a share widget) |
 | [Axis Arms](https://axisarmsonline.com/) | `axis-arms` | WooCommerce behind an Elementor loop; two sections |
 | [CO Gun Sales](https://cogunsales.com/) | `co-gun-sales` | WooCommerce for text; their photographs are a CSS background and a JSON attribute, with no `<img>` anywhere |
@@ -127,8 +127,11 @@ the whole catalog as JSON to the widget that draws the grid. See
 | [Buffalo Arms](https://www.buffaloarms.com/) | `buffalo-arms` | Magento -- eleven black powder sections, the first page of each only (robots.txt disallows query strings) |
 | [Click-Click-Boom](https://click-click-boom.com/shop/firearms/) | `click-click-boom` | WooCommerce Store API -- a Minnesota shop's used guns, ~200 of its 512 firearms, by its own condition attribute; no `orderby` (robots.txt disallows it) |
 | [Double Shotguns](https://doubleshotguns.com/shop/) | `double-shotguns` | WooCommerce Store API -- a Pennsylvania shop's new and used shotguns, rifles and handguns, ~120; serials taken out of the descriptions |
-| [Griffin & Howe](https://griffinhowe.com/shop/category/gun-room/shotguns/) | `griffin-howe` | WooCommerce base class (its Store API answers 500) -- the gun room's shotguns, ~330, new or pre-owned by the card's categories |
+| [Griffin & Howe](https://griffinhowe.com/shop/category/gun-room/shotguns/) | `griffin-howe` | WooCommerce base class (its Store API answers 500) -- the gun room's shotguns, ~330, new or pre-owned by the card's categories; since 2026-11-30 its used revolvers too, ~39 |
 | [Vintage Doubles](https://www.vintagedoubles.com/catalog/) | `vintage-doubles` | Its own catalog, one page per category -- British and European doubles, drillings and double rifles, ~255; thumbnails only (the rest is Zoomify tiles) |
+| [Action Firearms Florida](https://actionfirearmsflorida.com/product-category/used-inventory/handguns/) | `action-firearms` | WooCommerce Store API -- a Fort Lauderdale shop's used handguns and long guns and its curio shelf, ~145; serials taken out of titles and descriptions |
+| [Hyatt Guns](https://www.hyattpolice.com/used-firearms/) | `hyatt-guns` | X-Cart, plain HTML -- a Charlotte store's used section, ~357 handguns, rifles and shotguns, a ten-second crawl delay |
+| [SafeSide Tactical](https://www.safesidetactical.com/usedguns) | `safeside-tactical` | Its own ColdFusion storefront -- a Roanoke store's used and consigned guns in stock, ~10; the price only on the product page, read every scan |
 
 **Retired 2026-11-02: Target Sports USA and Vance Outdoors**, scrapers and
 database rows both removed. Target Sports moved from AspDotNetStorefront to
@@ -1344,7 +1347,7 @@ the check Shop Family Firearms failed the same day.
 | [We Buy Guns](https://store.webuyguns.com/handguns/) | **Shipped** (`we-buy-guns`). 38, all used, about 30% carry. Stock BigCommerce |
 | [Greentop](https://www.greentop.com/shooting/used-guns/pistols/) | **Shipped** (`greentop`). ~185 used pistols and revolvers, about 30% carry, a 5-second crawl delay honored. Its titles state each barrel's length, which is why the carry rule now reads a pistol's barrel too (3.6" or under) |
 | Recoil Gun Works' Sig certified pre-owned shelf | **Added** to the existing `recoil-gun-works` scraper: ~30, half of them carry guns. Not police surplus, and filed under its own name so it does not read as such |
-| Collectors Firearms' pre-owned handguns | **Not added.** ~1,350 used handguns, ~18% carry -- but the shop asks for a ten-second crawl delay, refuses at ten and is read at thirty, fortnightly. 136 more category pages and 1,350 product pages at thirty seconds is about eleven more hours of their bandwidth per pass |
+| Collectors Firearms' pre-owned handguns | **Added 2026-11-30**, newest pages daily (see "Collectors Firearms' used handguns" below). Originally **not added.** ~1,350 used handguns, ~18% carry -- but the shop asks for a ten-second crawl delay, refuses at ten and is read at thirty, fortnightly. 136 more category pages and 1,350 product pages at thirty seconds is about eleven more hours of their bandwidth per pass |
 | KY Gun Co, Bud's Gun Shop, Impact Guns | **Maybe**, re-measured under the new scope: 164, 158 and 122 used guns, about one in five carry guns. Each needs work the shipped three did not -- a Typesense client, a parser for Bud's Laravel pages, and a title filter to keep Impact's new and demo guns out of its Searchanise results |
 | Vance Outdoors | **Maybe.** 36 used guns, mostly Ohio State Highway Patrol trade-ins, on the same ColdFusion platform as Sportsman's. **This contradicts the earlier survey**, which refused Vance as having no used shelf; it has one now |
 | Jim's Firearms, RCF Guns | **Maybe.** Jim's: 47, a third carry guns, a new parser and a ten-second delay. RCF: ~258 and about half carry guns, the highest share found -- but a photo gallery with no product ids, links or cart, and it looks in-store only |
@@ -5758,6 +5761,69 @@ and `fetchSKU_Inventory` began answering 404 on every shelf, and the scan
 failed with nothing read. The site's bundle now calls `fetchDataByCategory_v6`
 and `fetchSKU_v2`, with the same parameters and the same answers; `_v6` adds a
 `sold` parameter that, left out, returns unsold stock as before.
+
+### Used gun shops survey, November 30 2026 — **four added**
+
+Asked for while hunting a used .44 Magnum revolver, after Collectors Firearms'
+used handguns were added (below). 25 shops not measured before, or measured
+under an older scope, were fetched from production with its own user agent,
+robots.txt first. Used .44 Magnum revolvers were scarce everywhere: no shop had
+more than two in stock.
+
+| Candidate | Verdict |
+| --- | --- |
+| [Action Firearms Florida](https://actionfirearmsflorida.com/product-category/used-inventory/handguns/) | **Shipped** (`action-firearms`). Fort Lauderdale. WooCommerce with the Store API answering: 131 used guns, 86 of them handguns, all in stock and priced, plus a curio-and-relic shelf of 13. Flat $30 to ship a handgun to a dealer. Every title carries the gun's serial, which is taken out. A Ruger Super Blackhawk .44 at $698 |
+| [Griffin & Howe used revolvers](https://griffinhowe.com/shop/product-group/gun-room/used-revolvers/) | **Added** to the existing `griffin-howe` scraper: 39, all priced, many antique Colts. Two S&W 629s ($900 and $1,200), the most .44s of any shop |
+| [Hyatt Guns](https://www.hyattpolice.com/used-firearms/) | **Shipped** (`hyatt-guns`). Charlotte, North Carolina. Refused in October for a Cloudflare challenge under the old user agent, and answering now. X-Cart: 357 used guns by its own counts, all priced, some military surplus (a 1940 Tula Nagant, a 1964 East German Makarov). A ten-second crawl delay. A Super Blackhawk .44 at $649.99 |
+| [SafeSide Tactical](https://www.safesidetactical.com/usedguns) | **Shipped** (`safeside-tactical`), smaller than the survey said. Roanoke, Virginia. The survey counted 184 used guns over eight pages, but a sold card stays up marked "Sold Out" with no price, and in-stock guns are listed first: 10 were in stock. The card has no price, so each in-stock gun's product page is read every scan, about ten requests. A Ruger Redhawk had been on the shelf |
+| [Primary Arms used](https://www.primaryarms.com/used-firearms) | **Maybe**, as a section of the existing `primary-arms` scraper: 106 used guns, 56 in stock, mostly budget pistols and police trade-in Colt 6921s. No .44s. Its robots.txt now asks for 20 seconds, which the application already honors |
+| Sportsman's Warehouse | **Leaning weak.** 23 used guns through a Constructor.io search, which shows a price band ("$500-$750"), not a price |
+| Midwest Gun Works | **Weak.** Re-measured: it has a used shelf now, 187 demo and pre-owned guns, but only about 8 in stock; its three .44s were sold |
+| Vizard's Guns & Ammo, Blackstone Shooting, Top Gun Supply, Forgotten Weapons, Carter's Country, Simmons Sporting Goods | **Weak.** Mostly demo guns, a handful each, or empty |
+| Greater Pittsburgh Quick Cash, Chuck's Firearms, Sportsman's Finest, Fleet Farm | **Refused.** Stock on Armslist, brochure sites with no store, or no used section |
+| CDNN, Palmetto State Armory, GunsAmerica, Scheels, Rural King, TK Custom, EuroOptic, Shoot Point Blank | **Blocked** (Cloudflare challenge, 429 or 503). GunBroker, Guns.com, GunsInternational, Cabela's Gun Library and Turners refused too, earlier the same day |
+
+### Collectors Firearms' used handguns, newest pages daily — **Shipped** 2026-11-30
+
+Asked for while hunting a used .44 Magnum revolver. Production then held about
+380 .44 Magnum revolvers, but only 37 were used, and Kittery Trading Post had
+13 of those. Collectors Firearms has about 910 used handguns in Pre-Owned
+Handguns and about 250 more in its Smith & Wesson section, where the Model 29s
+and 629s are. The October survey passed on these sections (see the
+used-handgun survey above). A full read of both every scan would cost about
+eleven hours of their server, at the thirty-second pace this shop needs. That
+estimate wrongly assumed every product page is fetched on every pass, when a
+product page is fetched only once for each listing.
+
+Both sections list newest first: stock number L2026-155xx on page 1, 09xxx on
+page 45. So the shop now runs on two rhythms:
+
+- **A daily scan reads the first five pages of each handgun section**, about
+  the last fifty guns in each, where new arrivals land. The site's interval
+  went from weekly to daily.
+- **Every section is read in full about once a week**, the handgun sections
+  included. Only a full read notices a sold gun is gone. "Read in full" is the
+  oldest sighting among a section's listings still up, which the scan hands
+  the scraper as `ctx.section_read_at()`. A partial read keeps the newest
+  sighting fresh, and only a full read moves the oldest forward. Due at six
+  and a half days (`FULL_EVERY`), so a daily scan that drifts later still
+  lands on the seventh.
+- **A section read in part, or skipped, is declared unread.** Its listings
+  past page five, and the week's collector stock, are not taken as withdrawn.
+  The WooCommerce walk takes a `max_pages` on a source for the partial read.
+- **A gun in two sections stays in one.** A used Smith & Wesson is in both
+  handgun sections. A gun stored under a section this scan does not read in
+  full is passed over wherever else it turns up (`ctx.stored_category()`).
+  Without that, it would be filed under whichever section was read that day.
+- **At most 240 product pages are fetched per scan** (`MAX_DETAILS_PER_SCAN`),
+  about two hours. The two sections came with about 1,150 pages, ten hours if
+  fetched at once. A listing past the limit keeps its catalog card (title,
+  price, one photo) and gets its product page on a later scan.
+
+Costs: a daily scan is the sitemap, ten catalog pages and the new arrivals'
+product pages, about 20 to 35 minutes. A full weekly read adds about 116
+catalog pages to the 130 it already had, about two hours more.
+
 
 ### Empire Arms' "New Stuff" lists, read from its email — **Shipped** 2026-11-23
 
