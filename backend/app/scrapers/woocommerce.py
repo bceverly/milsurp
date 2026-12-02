@@ -416,10 +416,11 @@ class WooCommerceScraper(SiteScraper):
     def _lost_section(self, ctx: ScrapeContext, soup: BeautifulSoup, category: str) -> bool:
         """Whether an empty first page is a section gone missing, not one sold out.
 
-        On 2026-12-02 Collectors Firearms folded six shotgun leaves into one,
-        and each old address began answering with the parent page: sub-category
-        tiles, no products, status 200. Read as empty, the 375 guns stored under
-        those six would all have been taken as sold at the end of the scan.
+        In November 2026 Collectors Firearms folded six shotgun leaves into
+        one, and each old address began answering with the parent page:
+        sub-category tiles, no products, status 200. Read as empty, the 375 guns
+        stored under those six were de-listed by the scan of November 21, and
+        it was eleven days before anyone saw why.
 
         A category that really has sold out says so -- WooCommerce prints "No
         products were found matching your selection." So a first page with no

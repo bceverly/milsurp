@@ -252,7 +252,7 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
         # Left out: Brand New and Short Barreled Shotguns (NFA, as everywhere
         # else). A gun in two leaves is read once, from the first.
         #
-        # **Re-cut on 2026-12-02**, when the shop folded its side-by-side,
+        # **Re-cut in November 2026** (noticed 2026-12-02), when the shop folded its side-by-side,
         # over/under, single shot, pump, semi-auto and "other" leaves into one
         # Pre-Owned Shotguns section (about 200 that day) and added a Pre-1945
         # Non-Military one, still empty. The old addresses answer with the

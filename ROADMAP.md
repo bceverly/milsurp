@@ -5785,14 +5785,16 @@ more than two in stock.
 
 ### Collectors Firearms' new shotgun sections, and a moved section is not an empty one — **Shipped** 2026-12-02
 
-The first daily scan after the change below read six shotgun sections that had
-not been read since November 13: Side by Side, Over/Under, Single Shot, Pump,
-Semi-Auto and Other. All six came back with no listings. The shop had folded
-them into one Pre-Owned Shotguns section (about 200 guns), and each old address
-now answered with the parent shotguns page: sub-category tiles, no products,
-status 200. Production held 375 unsold guns under those six. The scan would
-have taken every one of them as sold when it finished, and was stopped by hand
-instead.
+The first daily scan after the change below logged six shotgun sections --
+Side by Side, Over/Under, Single Shot, Pump, Semi-Auto and Other -- with no
+listings. The shop had folded them into one Pre-Owned Shotguns section (about
+200 guns), and each old address now answered with the parent shotguns page:
+sub-category tiles, no products, status 200. **It had already cost them**: the
+re-cut came between the scans of November 13 and 21, and the November 21 scan
+read the six as empty and de-listed all 375 guns filed under them. Nobody
+noticed for eleven days. The ones still for sale come back when the new
+section is read, as active listings with their first sighting unchanged, so
+they are not announced as new.
 
 - **Sources.** The six old leaves are replaced by Pre-Owned Shotguns and the
   new, still empty, Pre-1945 Non-Military Shotguns. The antique shotgun leaf's

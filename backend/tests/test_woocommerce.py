@@ -709,9 +709,9 @@ class TestWhenACatalogPageIsRefused:
 
 
 class TestASectionTheShopHasMoved:
-    """Collectors Firearms, 2026-12-02: six shotgun leaves folded into one, and
-    each old address answered with the parent page -- tiles, no products,
-    status 200. Taken as empty, 375 guns would have been marked sold."""
+    """Collectors Firearms, November 2026: six shotgun leaves folded into one,
+    and each old address answered with the parent page -- tiles, no products,
+    status 200. Taken as empty, 375 guns were de-listed."""
 
     TILES = (
         "<html><body><ul class='products columns-4'>"
