@@ -42,8 +42,12 @@ class TestTheShelvesAlreadyRead:
     def test_collectors_firearms_reads_the_shotgun_leaves_but_not_the_nfa_one(self):
         urls = [source["url"] for source in CollectorsFirearmsScraper.sources]
         shotguns = [url for url in urls if "/product-category/shotguns/" in url]
-        assert len(shotguns) == 11
-        assert not any("short-barrel" in url or "accessories" in url for url in shotguns)
+        # Six since the shop re-cut its shotguns on 2026-12-02; the antique
+        # leaf is read too, filed under antique long guns now.
+        assert len(shotguns) == 6
+        assert not any(
+            "short-barrel" in url or "accessories" in url or "brand-new" in url for url in shotguns
+        )
         assert len(urls) == len(set(urls))
 
 

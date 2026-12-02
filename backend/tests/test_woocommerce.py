@@ -327,6 +327,23 @@ class TestCollectorsFirearms:
         )
         assert not any(url.endswith(parent) for url in urls for parent in parents)
 
+    def test_it_reads_the_shotgun_sections_the_shop_has_now(self):
+        """On 2026-12-02 six shotgun leaves were folded into Pre-Owned Shotguns,
+        and their old addresses began answering with the tile page."""
+        urls = " ".join(source["url"] for source in CollectorsFirearmsScraper.sources)
+        assert "/shotguns/pre-owned-shotguns/" in urls
+        assert "/shotguns/pre-1945-non-military-shotguns/" in urls
+        assert "/antique-long-guns/antique-shotguns-pre-1899/" in urls
+        for gone in (
+            "side-by-side-shotguns",
+            "overunder-shotguns",
+            "single-shot-shotguns",
+            "pump-shotguns",
+            "semi-auto-shotguns",
+            "other-shotguns",
+        ):
+            assert gone not in urls
+
     def test_it_scans_daily_but_reads_each_section_in_full_weekly(self):
         """Their crawl delay is the cost: they ask for ten seconds, refuse at
         ten, and get thirty here — so a full pass is hours of their bandwidth,
@@ -689,6 +706,70 @@ class TestWhenACatalogPageIsRefused:
 
         with pytest.raises(ScrapeError):
             list(Shop().scrape(ctx))
+
+
+class TestASectionTheShopHasMoved:
+    """Collectors Firearms, 2026-12-02: six shotgun leaves folded into one, and
+    each old address answered with the parent page -- tiles, no products,
+    status 200. Taken as empty, 375 guns would have been marked sold."""
+
+    TILES = (
+        "<html><body><ul class='products columns-4'>"
+        "<li class='product-category product'><a href='/product-category/rifles/new/'>New</a></li>"
+        "</ul></body></html>"
+    )
+    SOLD_OUT = (
+        "<html><body><div class='woocommerce-no-products-found'>"
+        "<div class='woocommerce-info'>No products were found matching your selection.</div>"
+        "</div></body></html>"
+    )
+
+    @pytest.fixture
+    def holding(self, app_config):
+        """A scan of a site with guns still up under Rifles."""
+        context = ScrapeContext(
+            app_config, sections_read_at={"Rifles": datetime(2026, 11, 13, tzinfo=UTC)}
+        )
+        yield context
+        context.close()
+
+    @responses.activate
+    def test_an_empty_page_for_a_section_with_guns_up_leaves_them_listed(self, holding):
+        responses.add(responses.GET, f"{SHOP}/product-category/rifles/", body=self.TILES)
+
+        assert list(Shop().scrape(holding)) == []
+        assert "Rifles" in holding.unread_categories
+        assert any("may have moved it" in w for w in holding.warnings)
+
+    @responses.activate
+    def test_a_section_the_shop_says_is_empty_is_taken_at_its_word(self, holding):
+        """Sold out is real, and its guns should come down."""
+        responses.add(responses.GET, f"{SHOP}/product-category/rifles/", body=self.SOLD_OUT)
+
+        assert list(Shop().scrape(holding)) == []
+        assert "Rifles" not in holding.unread_categories
+        assert holding.warnings == []
+
+    @responses.activate
+    def test_an_empty_section_with_nothing_up_here_is_just_empty(self, ctx):
+        responses.add(responses.GET, f"{SHOP}/product-category/rifles/", body=self.TILES)
+
+        assert list(Shop().scrape(ctx)) == []
+        assert "Rifles" not in ctx.unread_categories
+        assert ctx.warnings == []
+
+    @responses.activate
+    def test_an_empty_later_page_is_not_a_lost_section(self, holding):
+        responses.add(
+            responses.GET,
+            f"{SHOP}/product-category/rifles/",
+            body=catalog(card(1, "Rifle One"), next_href=f"{SHOP}/product-category/rifles/page/2/"),
+        )
+        responses.add(responses.GET, f"{SHOP}/product-category/rifles/page/2/", body=self.TILES)
+        responses.add(responses.GET, f"{SHOP}/product/rifle-one/", body=product_page("A", "d", []))
+
+        assert [item.title for item in Shop().scrape(holding)] == ["A"]
+        assert "Rifles" not in holding.unread_categories
 
 
 class TestAPhotographThatIsNotAnImgTag:

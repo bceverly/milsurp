@@ -248,24 +248,34 @@ class CollectorsFirearmsScraper(WooCommerceScraper):
             "url": f"{SITE_BASE}product-category/colt-guns/colt-modern-blackpowder-replicas/",
         },
         # The shotgun leaves, added 2026-11-06 when the application widened to
-        # every used shotgun: about 620 guns, pages counted that day. Military
-        # and antique first, for the reason above. Left out: Short Barrel
-        # Shotgun (NFA, as everywhere else) and Shotgun Accessories. A gun in
-        # two leaves is read once, from the first.
+        # every used shotgun. Military and antique first, for the reason above.
+        # Left out: Brand New and Short Barreled Shotguns (NFA, as everywhere
+        # else). A gun in two leaves is read once, from the first.
+        #
+        # **Re-cut on 2026-12-02**, when the shop folded its side-by-side,
+        # over/under, single shot, pump, semi-auto and "other" leaves into one
+        # Pre-Owned Shotguns section (about 200 that day) and added a Pre-1945
+        # Non-Military one, still empty. The old addresses answer with the
+        # parent page, which is tiles and no guns -- see
+        # WooCommerceScraper._lost_section for what that nearly cost. The
+        # antique leaf moved under antique long guns; its old address still
+        # answers, but the category sitemap knows only the new one.
+        {
+            "category": "Military Shotguns",  # 2
+            "url": f"{SITE_BASE}product-category/shotguns/military/",
+        },
+        {
+            "category": "Antique Shotguns",  # ~25
+            "url": f"{SITE_BASE}product-category/antique-long-guns/antique-shotguns-pre-1899/",
+        },
         *(
             {"category": name, "url": f"{SITE_BASE}product-category/shotguns/{leaf}/"}
             for name, leaf in (
-                ("Military Shotguns", "military"),  # 1
-                ("Antique Shotguns", "antique-shotguns-pre-1899"),  # ~25
-                ("Side by Side Shotguns", "side-by-side-shotguns"),  # ~45
-                ("Over/Under Shotguns", "overunder-shotguns"),  # ~95
-                ("Drilling & Combination Guns", "drilling-combination-guns"),  # 6
-                ("Single Shot Shotguns", "single-shot-shotguns"),  # ~15
-                ("Pump Shotguns", "pump-shotguns"),  # ~85
-                ("Semi-Auto Shotguns", "semi-auto-shotguns"),  # ~185
-                ("Tactical & Home Defense Shotguns", "tactical-home-defense-shotguns"),  # ~75
-                ("Browning Shotguns", "browning-shotguns"),  # ~55
-                ("Other Shotguns", "other-shotguns"),  # 8
+                ("Pre-1945 Non-Military Shotguns", "pre-1945-non-military-shotguns"),  # 0
+                ("Drilling & Combination Guns", "drilling-combination-guns"),  # 7
+                ("Pre-Owned Shotguns", "pre-owned-shotguns"),  # ~200, 20 pages
+                ("Tactical & Home Defense Shotguns", "tactical-home-defense-shotguns"),  # ~55
+                ("Browning Shotguns", "browning-shotguns"),  # ~45
             )
         ),
         # The used handguns, added 2026-11-30, last so that a military or

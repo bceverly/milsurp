@@ -5783,6 +5783,29 @@ more than two in stock.
 | Greater Pittsburgh Quick Cash, Chuck's Firearms, Sportsman's Finest, Fleet Farm | **Refused.** Stock on Armslist, brochure sites with no store, or no used section |
 | CDNN, Palmetto State Armory, GunsAmerica, Scheels, Rural King, TK Custom, EuroOptic, Shoot Point Blank | **Blocked** (Cloudflare challenge, 429 or 503). GunBroker, Guns.com, GunsInternational, Cabela's Gun Library and Turners refused too, earlier the same day |
 
+### Collectors Firearms' new shotgun sections, and a moved section is not an empty one — **Shipped** 2026-12-02
+
+The first daily scan after the change below read six shotgun sections that had
+not been read since November 13: Side by Side, Over/Under, Single Shot, Pump,
+Semi-Auto and Other. All six came back with no listings. The shop had folded
+them into one Pre-Owned Shotguns section (about 200 guns), and each old address
+now answered with the parent shotguns page: sub-category tiles, no products,
+status 200. Production held 375 unsold guns under those six. The scan would
+have taken every one of them as sold when it finished, and was stopped by hand
+instead.
+
+- **Sources.** The six old leaves are replaced by Pre-Owned Shotguns and the
+  new, still empty, Pre-1945 Non-Military Shotguns. The antique shotgun leaf's
+  address follows its move under antique long guns, which is the address the
+  category sitemap knows. A stored gun from the old leaves is re-filed under
+  Pre-Owned Shotguns when it is met there, and one that is not met is gone.
+- **A safeguard for every WooCommerce shop read as HTML.** A section whose
+  first page has no products, and does not carry WooCommerce's own "No products
+  were found" notice, while listings from it are still up here, is declared
+  unread with a warning instead of taken as empty. A section that really sold
+  out still says so and still comes down. Before this, the only guard was
+  against a whole scan finding nothing.
+
 ### Collectors Firearms' used handguns, newest pages daily — **Shipped** 2026-11-30
 
 Asked for while hunting a used .44 Magnum revolver. Production then held about

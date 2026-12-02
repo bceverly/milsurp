@@ -47,6 +47,9 @@ class FakeContext:
 
     def keep_at_least(self, *_args) -> None: ...
 
+    def section_read_at(self, _category: str | None) -> None:
+        return None  # nothing stored: a section with no cards is simply empty
+
     def allowed(self, url: str) -> bool:
         return self._allowed or "wp-json" not in url
 

@@ -313,6 +313,11 @@ manufacturers:
   - Armi-Sport
   country: Italy
   status: approved
+- name: Christensen Arms
+  aliases:
+  - Christensen
+  country: United States
+  status: approved
 - name: Cimarron
   aliases:
   - Cimarron Firearms
@@ -905,6 +910,11 @@ manufacturers:
 - name: JGA
   country: Germany
   status: approved
+- name: Jimenez Arms
+  aliases:
+  - Jimenez
+  country: United States
+  status: approved
 - name: Jinsen
   aliases:
   - Jinsen Arsenal
@@ -1182,6 +1192,9 @@ manufacturers:
   country: United States
   status: approved
 - name: METE
+  status: pending
+  enabled: false
+- name: MG
   status: pending
   enabled: false
 - name: Military Armament Corp
@@ -2111,6 +2124,8 @@ calibers:
   status: approved
   rejected_wikipedia:
   - https://en.wikipedia.org/wiki/M1871_Beaumont
+- name: 11.4x58R
+  status: merged
 - name: 11.73MM
   status: approved
   rejected_wikipedia:
@@ -3437,6 +3452,8 @@ calibers:
   wikipedia: https://en.wikipedia.org/wiki/.43_Egyptian
   bullet_diameter_in: 0.448
 - name: 43 SPANISH
+  aliases:
+  - 11.4x58R
   status: approved
   wikipedia: https://en.wikipedia.org/wiki/.43_Spanish
   bullet_diameter_in: 0.439
@@ -3876,6 +3893,8 @@ calibers:
   rejected_wikipedia:
   - https://en.wikipedia.org/wiki/.38-55_Winchester
   - https://en.wikipedia.org/wiki/6.5%C3%9755mm_Swedish
+- name: '5.56'
+  status: merged
 - name: 5.56mm
   status: merged
 - name: 5.56x45
@@ -3899,6 +3918,7 @@ calibers:
   - 5.56x456 NATO
   - '.223'
   - .56x45 NATO
+  - '5.56'
   status: approved
   wikipedia: https://en.wikipedia.org/wiki/5.56%C3%9745mm_NATO
   bullet_diameter_in: 0.2244
@@ -5905,6 +5925,18 @@ models:
   wikipedia: https://en.wikipedia.org/wiki/Type_99_rifle
   capacity: 5
   status: approved
+- name: Armalite AR-180
+  aliases:
+  - AR-180
+  - AR180
+  - AR-180B
+  - Armalite AR-18
+  - AR-18
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Armalite
+  status: approved
 - name: Armelegant ANG13
   aliases:
   - ANG13
@@ -5924,11 +5956,27 @@ models:
 - name: ARMS COMPANY FULTON MODEL 12
   status: pending
   enabled: false
+- name: Armscor MK924
+  aliases:
+  - MK924
+  - Armscor MK 924
+  kind: pistol
+  country: Philippines
+  manufacturers:
+  - Rock Island Armory
+  modern_production: true
+  status: approved
+- name: Arms Z52251 Shooter's Model 2
+  status: pending
+  enabled: false
 - name: ARMY COLT MODEL 1901
   status: merged
   enabled: false
 - name: ARMY ISSUE ASTRA MODEL 1915
   status: pending
+  enabled: false
+- name: Army Model 1901
+  status: merged
   enabled: false
 - name: ARMY MODEL 1911
   status: pending
@@ -6239,6 +6287,9 @@ models:
   status: pending
   enabled: false
 - name: BCA15
+  status: merged
+  enabled: false
+- name: BDA 45
   status: merged
   enabled: false
 - name: Bear Creek BCA10
@@ -14112,6 +14163,29 @@ models:
   kind: pistol
   country: China
   status: approved
+- name: Christensen Arms MHR
+  aliases:
+  - Christensen MHR
+  - Christensen Arms Model 23
+  - Model 23 MHR
+  - MHR 308
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Christensen Arms
+  modern_production: true
+  status: approved
+- name: Christensen Arms Model 14
+  aliases:
+  - Christensen Model 14
+  - Model 14 Ridgeline
+  - Christensen Ridgeline
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Christensen Arms
+  modern_production: true
+  status: approved
 - name: Christensen Arms MPR
   aliases:
   - MPR Model 14
@@ -14344,6 +14418,16 @@ models:
 - name: CIM UBERTI 1851
   status: merged
   enabled: false
+- name: Citadel ATA12
+  aliases:
+  - ATA12
+  - ATA 12
+  kind: shotgun
+  country: Turkey
+  manufacturers:
+  - Citadel
+  modern_production: true
+  status: approved
 - name: Citadel Boss 25
   aliases:
   - Boss 25
@@ -16504,6 +16588,7 @@ models:
 - name: Colt Model 1901
   aliases:
   - ARMY COLT MODEL 1901
+  - Army Model 1901
   kind: revolver
   country: United States
   manufacturers:
@@ -17818,6 +17903,12 @@ models:
   manufacturers:
   - Colt
   status: approved
+- name: Colt ZO1080CCUOR Shooter's Model 5
+  status: pending
+  enabled: false
+- name: Colt ZO1911CSS9 Shooter's Model 5
+  status: pending
+  enabled: false
 - name: Combat Armory CA19
   aliases:
   - CA19
@@ -18786,6 +18877,14 @@ models:
   - CZ
   status: approved
 - name: CZ 527
+  kind: rifle
+  country: Czech Republic
+  manufacturers:
+  - CZ
+  status: approved
+- name: CZ 550
+  aliases:
+  - CZ550
   kind: rifle
   country: Czech Republic
   manufacturers:
@@ -22149,6 +22248,15 @@ models:
   manufacturers:
   - Erma
   status: approved
+- name: Erma Model E36
+  aliases:
+  - Erma E36
+  - Erma E 36
+  kind: rifle
+  country: Germany
+  manufacturers:
+  - Erma
+  status: approved
 - name: ES 340
   kind: rifle
   country: Germany
@@ -24139,6 +24247,14 @@ models:
 - name: GECO MODEL 1919
   status: pending
   enabled: false
+- name: GECO Model 28
+  aliases:
+  - Geco 28
+  kind: rifle
+  country: Germany
+  manufacturers:
+  - GECO
+  status: approved
 - name: GEN2
   status: pending
   enabled: false
@@ -26215,6 +26331,9 @@ models:
   status: approved
 - name: GT-32
   status: approved
+- name: GT 38C
+  status: pending
+  enabled: false
 - name: GUN- 12
   status: pending
   enabled: false
@@ -28528,6 +28647,16 @@ models:
 - name: HGR 45
   status: pending
   enabled: false
+- name: High Standard DM-101
+  aliases:
+  - DM-101
+  - DM101
+  - High Standard Derringer
+  kind: pistol
+  country: United States
+  manufacturers:
+  - High Standard
+  status: approved
 - name: Hi-Point JHP
   aliases:
   - JHP 45
@@ -30598,6 +30727,27 @@ models:
   - INGLIS
   capacity: 13
   status: approved
+- name: H&R Model 732
+  aliases:
+  - H&R 732
+  - Harrington & Richardson Model 732
+  - Harrington Richardson Model 732
+  kind: revolver
+  country: United States
+  manufacturers:
+  - Harrington & Richardson
+  status: approved
+- name: H&R Model 755
+  aliases:
+  - H&R 755
+  - Harrington & Richardson Model 755
+  - Harrington Richardson Model 755
+  - H&R Sahara
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Harrington & Richardson
+  status: approved
 - name: HRT-556
   status: pending
   enabled: false
@@ -31073,6 +31223,15 @@ models:
   kind: pistol
   country: Israel
   status: approved
+- name: IWI Tavor 7
+  aliases:
+  - Tavor 7
+  kind: rifle
+  country: Israel
+  manufacturers:
+  - Israel Weapon Industries
+  modern_production: true
+  status: approved
 - name: IWI Tavor TS12
   aliases:
   - TS12
@@ -31289,6 +31448,16 @@ models:
   aliases:
   - Jennings J22
   - J-22
+  kind: pistol
+  country: United States
+  status: approved
+- name: Jennings T-380
+  aliases:
+  - T380
+  - T-380
+  - Bryco T380
+  - Bryco T-380
+  - Bryco Jennings T380
   kind: pistol
   country: United States
   status: approved
@@ -31672,6 +31841,15 @@ models:
     status: approved
   status: approved
   notes: 'Added 2026-10-12: audit of modern firearms that matched no model.'
+- name: Kahr ST9
+  aliases:
+  - ST9
+  kind: pistol
+  country: United States
+  manufacturers:
+  - Kahr
+  modern_production: true
+  status: approved
 - name: Kahr TP45
   aliases:
   - TP45
@@ -37426,6 +37604,17 @@ models:
   manufacturers:
   - Marlin
   status: approved
+- name: Marlin Model 9 Camp Carbine
+  aliases:
+  - Marlin Model 9
+  - Marlin Camp 9
+  - Camp 9
+  - Marlin Camp Carbine
+  kind: carbine
+  country: United States
+  manufacturers:
+  - Marlin
+  status: approved
 - name: Marlin Papoose
   aliases:
   - Papoose
@@ -38624,6 +38813,9 @@ models:
   status: approved
 - name: MG42
   status: approved
+- name: MHR 308
+  status: merged
+  enabled: false
 - name: MI-15F
   status: approved
 - name: Military Armament Corp. MAC 2
@@ -38801,6 +38993,9 @@ models:
   enabled: false
 - name: MOD 83
   status: merged
+  enabled: false
+- name: MOD 914
+  status: pending
   enabled: false
 - name: MODEL 02
   status: pending
@@ -42305,6 +42500,17 @@ models:
   - New England Firearms
   modern_production: true
   status: approved
+- name: New Haven Model 485
+  aliases:
+  - New Haven 485
+  - New Haven 485B
+  - New Haven Model 485B
+  - Mossberg New Haven 485
+  kind: shotgun
+  country: United States
+  manufacturers:
+  - Mossberg
+  status: approved
 - name: NH 45
   status: pending
   enabled: false
@@ -44567,6 +44773,18 @@ models:
   - Mauser
   - SIMSON
   status: approved
+- name: POF PSG-22
+  aliases:
+  - PSG-22
+  - PSG22
+  - PSG 22
+  - POF Rebel 22
+  - Roaring Rebel
+  - Roaring PSG 22
+  kind: rifle
+  country: United States
+  modern_production: true
+  status: approved
 - name: Police Positive
   kind: revolver
   country: United States
@@ -44872,6 +45090,14 @@ models:
 - name: PVS4
   status: pending
   enabled: false
+- name: PWS MK218
+  aliases:
+  - MK218
+  - Primary Weapon Systems MK218
+  kind: rifle
+  country: United States
+  modern_production: true
+  status: approved
 - name: PX4
   kind: pistol
   country: Italy
@@ -45617,6 +45843,17 @@ models:
   manufacturers:
   - Remington
   status: approved
+- name: Remington Model 41
+  aliases:
+  - Remington 41
+  - Remington Targetmaster
+  - Targetmaster
+  - Model 41 Targetmaster
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Remington
+  status: approved
 - name: Remington Model 51
   aliases:
   - Model 51
@@ -45773,6 +46010,16 @@ models:
   wikipedia: https://en.wikipedia.org/wiki/Rolling_block
   status: approved
   position: 1010
+- name: Remington Spartan SPR100
+  aliases:
+  - SPR100
+  - SPR 100
+  - Spartan SPR100
+  kind: shotgun
+  country: Russia
+  manufacturers:
+  - Remington
+  status: approved
 - name: Remington Spartan SPR220
   aliases:
   - SPR220
@@ -46744,6 +46991,20 @@ models:
   manufacturers:
   - Rock Island Armory
   capacity: 9
+  status: approved
+- name: Rock Island Armory All Generations
+  aliases:
+  - AG20
+  - AG12
+  - RIA AG20
+  - All Generations
+  - All Gen
+  - Rock Island All Generation
+  kind: shotgun
+  country: Philippines
+  manufacturers:
+  - Rock Island Armory
+  modern_production: true
   status: approved
 - name: Rock Island Armory M14Y
   aliases:
@@ -49215,6 +49476,19 @@ models:
     status: approved
   status: approved
   notes: 'Added 2026-10-12: audit of modern firearms that matched no model.'
+- name: Ruger PC Carbine
+  aliases:
+  - Ruger PC9
+  - PC Carbine
+  - PCC-9
+  - Ruger PCC-9
+  - Ruger PCC
+  kind: carbine
+  country: United States
+  manufacturers:
+  - Ruger
+  modern_production: true
+  status: approved
 - name: Ruger Police Service-Six
   aliases:
   - Police Service Six
@@ -51181,6 +51455,20 @@ models:
 - name: SAVAGE MODEL 29B
   status: merged
   enabled: false
+- name: Savage Model 62
+  aliases:
+  - Savage 62
+  - Stevens Model 62
+  - Stevens 62
+  - Savage/Stevens Model 62
+  - Savage Stevens Model 62
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Savage
+  - Stevens
+  modern_production: true
+  status: approved
 - name: Savage Model 67
   kind: shotgun
   country: United States
@@ -51742,9 +52030,6 @@ models:
   manufacturers:
   - Sig Sauer
   status: approved
-- name: SIG SAUER 1911
-  status: pending
-  enabled: false
 - name: Sig Sauer 1911
   aliases:
   - Sig 1911
@@ -51948,6 +52233,9 @@ models:
     status: approved
   status: approved
   notes: 'Added 2026-10-12: audit of modern firearms that matched no model.'
+- name: SIG SAUER 1911
+  status: pending
+  enabled: false
 - name: Sig Sauer 47/8
   aliases:
   - 47/8
@@ -52357,6 +52645,7 @@ models:
   aliases:
   - P220
   - P220R
+  - BDA 45
   kind: pistol
   country: Germany
   calibers:
@@ -68720,6 +69009,14 @@ models:
   - Taurus
   status: approved
   notes: Added 2026-10-11 for listings with no caliber.
+- name: Taurus Model 84
+  aliases:
+  - Taurus 84
+  kind: revolver
+  country: Brazil
+  manufacturers:
+  - Taurus
+  status: approved
 - name: Taurus Model 85
   aliases:
   - Taurus 85
@@ -68888,6 +69185,19 @@ models:
   - PT24/7
   - Taurus 24/7
   - 24/7
+  kind: pistol
+  country: Brazil
+  manufacturers:
+  - Taurus
+  status: approved
+- name: Taurus PT58
+  aliases:
+  - PT 58
+  - PT-58
+  - PT58
+  - PT 58 S
+  - PT58S
+  - Taurus PT 58
   kind: pistol
   country: Brazil
   manufacturers:
@@ -73029,6 +73339,12 @@ models:
 - name: Wesson Performance Center Model 686
   status: merged
   enabled: false
+- name: Westpoint Model 167
+  aliases:
+  - Westpoint 167
+  kind: shotgun
+  country: United States
+  status: approved
 - name: W+F Bern 06/24
   aliases:
   - 06/24
@@ -73867,6 +74183,14 @@ models:
     high: 2026371
     from: 1979
     source: https://www.proofhouse.com/win/winchester.htm
+  status: approved
+- name: Winchester Model 121
+  aliases:
+  - Winchester 121
+  kind: rifle
+  country: United States
+  manufacturers:
+  - Winchester
   status: approved
 - name: Winchester Model 1300
   aliases:

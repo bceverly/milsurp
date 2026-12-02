@@ -389,11 +389,19 @@ class WooCommerceScraper(SiteScraper):
             pages += 1
             cards = soup.select(self.card_selector)
             ctx.log(f"{category or 'catalog'} page {pages}: {len(cards)} listing(s).")
+            products = [
+                item
+                for item in (self.item_from_card(card, url, category) for card in cards)
+                if item is not None
+            ]
+            # Products, not cards: the page a moved section lands on is
+            # sub-category tiles, which sit in the same list.
+            if pages == 1 and not products and self._lost_section(ctx, soup, category):
+                return
 
             found: list[ScrapedItem] = []
-            for card in cards:
-                item = self.item_from_card(card, url, category)
-                if item is None or item.external_key in seen:
+            for item in products:
+                if item.external_key in seen:
                     continue
                 seen.add(item.external_key)
                 found.append(item)
@@ -401,6 +409,35 @@ class WooCommerceScraper(SiteScraper):
             yield from self._detailed(ctx, found)
 
             url = self.next_page(soup, url)
+
+    #: WooCommerce's own word that a category has nothing in it.
+    NO_PRODUCTS = ".woocommerce-no-products-found"
+
+    def _lost_section(self, ctx: ScrapeContext, soup: BeautifulSoup, category: str) -> bool:
+        """Whether an empty first page is a section gone missing, not one sold out.
+
+        On 2026-12-02 Collectors Firearms folded six shotgun leaves into one,
+        and each old address began answering with the parent page: sub-category
+        tiles, no products, status 200. Read as empty, the 375 guns stored under
+        those six would all have been taken as sold at the end of the scan.
+
+        A category that really has sold out says so -- WooCommerce prints "No
+        products were found matching your selection." So a first page with no
+        cards, without that notice, for a section that still has listings up
+        here, is declared unread and warned about: the guns stay listed, and
+        the warning says the section needs looking at.
+        """
+        if soup.select_one(self.NO_PRODUCTS) is not None:
+            return False
+        if ctx.section_read_at(category) is None:
+            return False
+        ctx.warn(
+            f"{category}: the first page has no listings and does not say the "
+            f"section is empty, but listings from it are still up here. The shop "
+            f"may have moved it; leaving them listed."
+        )
+        ctx.not_read(category)
+        return True
 
     def _detailed(self, ctx: ScrapeContext, items: list[ScrapedItem]) -> Iterator[ScrapedItem]:
         """One page of cards, filled in.
