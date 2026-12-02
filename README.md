@@ -3372,7 +3372,7 @@ scan in flight; `FORCE=1` skips the prompt.
 
 | Hook | Runs | Blocks on |
 |---|---|---|
-| `pre-push` | `make lint` on a clean tree, except where it has already run: a push from `make release`, which lints once before it changes anything, and a push of tags alone, whose commits were linted when their branch went up | any finding, including black reporting it would reformat a file; and uncommitted changes to tracked files, since the lint reads the files on disk and they must be what is pushed |
+| `pre-push` | `make lint` on a clean tree, except where it has already run: a push from `make release`, which lints once before it changes anything (or, from `make force-release`, deliberately does not -- CI checks that commit before the Release workflow publishes it), and a push of tags alone, whose commits were linted when their branch went up | any finding, including black reporting it would reformat a file; and uncommitted changes to tracked files, since the lint reads the files on disk and they must be what is pushed |
 
 There is deliberately no `pre-commit` hook. A work-in-progress commit is nobody
 else's problem; a push is. Putting the single gate at the boundary where the

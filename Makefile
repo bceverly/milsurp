@@ -384,6 +384,13 @@ deb-clean: ## Remove packaging build output
 release: ## Bump the version, tag it and push (make release VERSION=1.2.3.4)
 	@scripts/release.sh
 
+# make release without the lint, and past the pre-push hook; the Release
+# workflow still waits for CI and the security scan to pass on the commit
+# before it publishes.
+.PHONY: force-release
+force-release: ## make release, linting nothing here first (make force-release VERSION=1.2.3.4)
+	@MILSURP_FORCE_RELEASE=1 scripts/release.sh
+
 ##@ Documentation
 
 .PHONY: screenshots

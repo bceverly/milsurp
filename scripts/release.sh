@@ -17,6 +17,14 @@
 #   3. Commits and pushes that change.
 #   4. Creates an annotated tag and pushes the tag.
 #
+# A forced release (MILSURP_FORCE_RELEASE=1, which `make force-release` sets)
+# skips the lint and pushes past the pre-push hook. It keeps everything else:
+# the version checks, the clean tree, the confirmation. And the Release
+# workflow still waits for CI and the security scan to pass on the commit
+# before it publishes anything (its "Wait for CI and Security" gate), so what
+# goes unchecked here is checked there -- a failure there leaves the tag pushed
+# and nothing published.
+#
 # Pushing the tag is what triggers the release build, so the confirmation in
 # step 1 is the point of no return — answer "n" and nothing at all happens.
 #
@@ -86,6 +94,12 @@ fi
 
 TAG="v$NEXT"
 
+FORCE=""
+if [ "${MILSURP_FORCE_RELEASE:-0}" = "1" ]; then
+  FORCE=1
+  warn "Forced: the lint is not run, and the pre-push hook is passed over."
+fi
+
 # Re-using a tag would move a release that may already have been built and
 # published, so say so plainly rather than silently overwriting.
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null 2>&1; then
@@ -110,16 +124,20 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
   git status --short --untracked-files=no | sed 's/^/    /'
   die "Uncommitted changes. Commit or stash them, so the lint checks what is pushed."
 fi
-if ! scripts/lint.sh; then
+if [ -n "$FORCE" ]; then
+  warn "Not linting: forced. CI checks the commit before the Release workflow publishes it."
+elif ! scripts/lint.sh; then
   die "Lint failed; nothing was changed. Fix it (make lint-fix) and release again."
 fi
+# Tells the pre-push hook to let these pushes through without linting: linted
+# above, or, forced, deliberately not.
 export MILSURP_RELEASE_LINTED=1
 
 # ---------------------------------------------------------------------------
 # Confirm
 # ---------------------------------------------------------------------------
 printf '\n'
-printf '  Release as \033[1;96m%s\033[0m? [y/N] ' "$TAG"
+printf '  Release as \033[1;96m%s\033[0m%s? [y/N] ' "$TAG" "${FORCE:+, unlinted here}"
 read -r REPLY
 case "$REPLY" in
   y | Y | yes | YES | Yes) ;;
