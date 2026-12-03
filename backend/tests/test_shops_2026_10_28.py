@@ -90,6 +90,34 @@ def test_jims_cards_and_product_page():
     assert description == "USED ROCK ISLAND" and for_sale
 
 
+def test_jims_december_cards_and_product_page():
+    """The template of December 2026: cv2 cards and a pdp2 product page."""
+    page = (
+        '<ul class="cv2-grid"><li class="cv2-grid-item">'
+        '<article class="cv2-card" data-styleid="100061">'
+        '<a class="cv2-card-head product-link" href="https://www.jimsfirearms.net/rock-island/m1911-100061">'
+        '<span class="cv2-brand">Rock Island</span><span class="cv2-name">Used M1911 A2 .45 ACP</span></a>'
+        '<img src="https://www.jimsfirearms.net/prodimages/6138-DEFAULT-m.jpg">'
+        '<span class="cv2-price">$429.95</span></article></li></ul>'
+    )
+    (item,) = jims_firearms.cards_on(page)
+    assert item.external_key == "jims-100061" and item.price == 429.95
+    assert item.manufacturer == "Rock Island" and item.title == "Used M1911 A2 .45 ACP"
+    assert item.image_urls == ["https://www.jimsfirearms.net/prodimages/6138-DEFAULT-l.jpg"]
+    similar = '<a class="product-link"><span class="cv2-stock is-in">In stock</span></a><a class="addToCart">Add to Cart</a>'
+    description, for_sale, _photos = jims_firearms.detail_from(
+        '<script type="application/ld+json">{"@type":"Product","offers":'
+        '{"availability":"https://schema.org/OutOfStock"}}</script>'
+        '<div class="pdp2-desc"><h3>USED ROCK ISLAND</h3></div>' + similar
+    )
+    assert description == "USED ROCK ISLAND" and not for_sale
+    _d, for_sale, _p = jims_firearms.detail_from(
+        '<div class="pdp2-price-row"><span class="cv2-stock is-out">Out of stock</span></div>'
+        + similar
+    )
+    assert not for_sale
+
+
 def test_rcf_keys_a_tile_by_its_photograph():
     page = (
         '<div class="photoGalleryThumbs"><a data-image-url="https://irp.cdn-website.com/x/'

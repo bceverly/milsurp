@@ -3136,6 +3136,10 @@ COUNTRY_PATTERNS: tuple[tuple[str, str], ...] = (
     (r"\bSlovakia\b|\bSlovak(?:ian)?\b", "Slovakia"),
     # Arex builds the Delta in Slovenia (2026-11-03).
     (r"\bSlovenia\b|\bSlovenian\b", "Slovenia"),
+    # IM Metal built the PHP MV-9 in Croatia, and Daewoo the DP51 in South
+    # Korea (2026-12-03). "South" is required: "Korean War" dates a Garand.
+    (r"\bCroatian?\b", "Croatia"),
+    (r"\bSouth Korean?\b", "South Korea"),
     (r"\bEthiopian?\b", "Ethiopia"),
     (r"\bBulgarian?\b", "Bulgaria"),
     # Added with the modern shelf: 27 active listings say Israel or Israeli

@@ -5783,6 +5783,20 @@ more than two in stock.
 | Greater Pittsburgh Quick Cash, Chuck's Firearms, Sportsman's Finest, Fleet Farm | **Refused.** Stock on Armslist, brochure sites with no store, or no used section |
 | CDNN, Palmetto State Armory, GunsAmerica, Scheels, Rural King, TK Custom, EuroOptic, Shoot Point Blank | **Blocked** (Cloudflare challenge, 429 or 503). GunBroker, Guns.com, GunsInternational, Cabela's Gun Library and Turners refused too, earlier the same day |
 
+### Jim's Firearms' new storefront template — **Shipped** 2026-12-03
+
+The scans of December 2 and 3 read nothing from Jim's Firearms, and the
+de-listing guard (100% of 67 listings) held them, so nothing was lost. Between
+the December 1 and 2 scans the shop moved its used guns from
+`firearms-used_guns` to `firearms-used-guns` (the old address redirects) and
+changed templates: the cards are now `article.cv2-card` and the product page is
+`pdp2`. The scraper reads both markups. The new product page puts "In stock"
+on its similar-items cards as well, so whether the gun itself is for sale now
+comes from the page's schema.org offer, or the stock badge beside its price,
+not from the page text as a whole. The recording was taken again. Croatia and
+South Korea were added to the classifier's countries for that day's armory
+review (the PHP MV-9 and the Daewoo DP51).
+
 ### Collectors Firearms' new shotgun sections, and a moved section is not an empty one — **Shipped** 2026-12-02
 
 The first daily scan after the change below logged six shotgun sections --
