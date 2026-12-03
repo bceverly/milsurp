@@ -20,6 +20,7 @@ from .arms_of_america import ArmsOfAmericaScraper
 from .arms_unlimited import ArmsUnlimitedScraper
 from .atlantic_firearms import AtlanticFirearmsScraper
 from .axis_arms import AxisArmsScraper
+from .axolotl_arms import AxolotlArmsScraper
 from .b4_antiques import B4AntiquesScraper
 from .base import (
     Disallowed,
@@ -54,6 +55,7 @@ from .double_shotguns import DoubleShotgunsScraper
 from .dupage_trading import DupageTradingScraper
 from .ebayonet import EBayonetScraper
 from .empire_arms import EmpireArmsScraper
+from .estate_guns import EstateGunsScraper
 from .florida_guns import FloridaGunsScraper
 from .frisco_guns import FriscoGunsScraper
 from .g4g_guns import G4gGunsScraper
@@ -82,11 +84,13 @@ from .mile_high_shooting import MileHighShootingScraper
 from .military_heritage import MilitaryHeritageScraper
 from .mokas_raifus import MokasRaifusScraper
 from .muzzle_loaders import MuzzleLoadersScraper
+from .national_armory import NationalArmoryScraper
 from .nickerson_military import NickersonMilitaryScraper
 from .october_country import OctoberCountryScraper
 from .officer_store import OfficerStoreScraper
 from .old_steel_arsenal import OldSteelArsenalScraper
 from .oldguns import OldGunsScraper
+from .panzerfaust_armory import PanzerfaustArmoryScraper
 from .pre98 import Pre98Scraper
 from .primary_arms import PrimaryArmsScraper
 from .rainier_arms import RainierArmsScraper
@@ -108,6 +112,7 @@ from .vintage_doubles import VintageDoublesScraper
 from .we_buy_guns import WeBuyGunsScraper
 from .what_a_country import WhatACountryScraper
 from .ww2_collectibles import Ww2CollectiblesScraper
+from .zastava_arms_usa import ZastavaArmsUsaScraper
 
 
 def _demo_site_enabled() -> bool:
@@ -217,6 +222,11 @@ SCRAPER_CLASSES: tuple[type[SiteScraper], ...] = (
     ActionFirearmsScraper,
     HyattGunsScraper,
     SafeSideTacticalScraper,
+    NationalArmoryScraper,
+    PanzerfaustArmoryScraper,
+    EstateGunsScraper,
+    ZastavaArmsUsaScraper,
+    AxolotlArmsScraper,
 )
 
 _REGISTRY: dict[str, type[SiteScraper]] = {cls.slug: cls for cls in SCRAPER_CLASSES}

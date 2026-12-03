@@ -135,6 +135,39 @@ function CurioFact({ item }) {
   );
 }
 
+//: How an antique reading was arrived at. The year sources are C&R's, so
+//: their sentences are too; the shop's word is its own.
+const ANTIQUE_WHY = {
+  ...CURIO_WHY,
+  vendor: ["the shop says so", "The listing itself calls this an antique."],
+};
+
+const ANTIQUE_CAVEAT =
+  "Worked out from what the shop wrote, against manufacture in 1898 or earlier, " +
+  "and not a compliance determination. A year the listing says the gun was made " +
+  "in, or a published serial table, outranks the shop's word; the shop's word " +
+  "outranks any other year. Check before you buy.";
+
+function AntiqueFact({ item }) {
+  if (!item.antique) return null;
+  const why = ANTIQUE_WHY[item.antique_evidence];
+  const unknown = item.antique === "unknown";
+  return (
+    <div>
+      <div className="fact__label">Antique</div>
+      <div
+        className={`fact__value ${unknown ? "fact__value--unknown" : ""}`}
+        title={ANTIQUE_CAVEAT}
+      >
+        {item.antique_label}
+      </div>
+      <span className="fact__source" title={why ? why[1] : ANTIQUE_CAVEAT}>
+        {why ? why[0] : "nothing in the listing says"}
+      </span>
+    </div>
+  );
+}
+
 function Fact({ label, children, always = false, source = null }) {
   const empty = children === null || children === undefined || children === "";
   if (empty && !always) return null;
@@ -1711,6 +1744,7 @@ export default function ItemDetail() {
             {/* Ahead of the rest: for somebody buying to their own license
                 it decides whether the listing is reachable at all. */}
             <CurioFact item={item} />
+            <AntiqueFact item={item} />
             <MadeFacts item={item} />
             {item.is_new != null && (
               <Fact label="New or used">{item.is_new ? "New" : "Used"}</Fact>

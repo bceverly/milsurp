@@ -270,6 +270,13 @@ changed — filtered to the sites you care about and capped so it stays readable
   Armory's Serial tables tab and shipped in the armory file. The Inventory
   rail searches by **Year made** ("1943", "1940-1945", "pre-1899"), and the
   C&R line goes by the year made where the shop says nothing.
+- **Antique (pre-1899).** Every firearm listing says whether it was made in
+  1898 or earlier, beside its C&R line: from the year it was made or a
+  published serial table first, then the shop's own word ("Antique, no FFL
+  required", "Pre-1899 Antique"), then any other year. The browse rail
+  filters on it, saved searches included. See `app/services/antique.py`;
+  `cli.py antique-backfill --recompute` re-reads stored listings after the
+  rules change.
 - **Wikipedia.** A small link beside the maker's and the model's names on a
   listing, when the armory has an article for either. Articles are proposed
   by `cli.py armory wikipedia` and accepted or rejected on the Armory page.
@@ -1583,6 +1590,27 @@ class MyVendorScraper(AlgoliaScraper):
 - **Override `label_for()` when a shelf is mixed.** Botach's trade-in shelf
   also holds used civilian guns, so a listing is filed as a police trade-in only
   when its own title says so.
+
+**`HostingerStoreScraper`** — a shop built with Hostinger's website builder
+(its pages load from `zyrosite.com` and print an `ecommerceStoreId`). The
+builder's store answers one public JSON request with the whole catalog:
+`https://api-ecommerce.hostinger.com/store/<store id>/products`, every product
+with its description, photographs and variants. A subclass names the store id
+and the shop's own collections to read:
+
+```python
+class MyVendorScraper(HostingerStoreScraper):
+    store_id = "store_01KQDB5R29KT28P3QFQJ44NHNR"
+    collections = ("Rifles", "Pistols")     # by the shop's own names
+```
+
+- **A variant's `is_available` is the stock,** and a product is sold when none
+  of its variants is available. Money is in minor units; a `sale_amount`, when
+  present, is the price the storefront shows.
+- **A collection that cannot be found fails the scan.** A renamed section is a
+  section no longer read, and its listings must not quietly de-list.
+- The product page is the shop's domain and the product's `url_handle`. The API
+  host's robots.txt allows `/store/*/products` and `/store/*/collections`.
 
 **Photographs are fetched through an SSRF guard**, because an image URL comes
 from third-party markup and fetching one is a server-side request driven by

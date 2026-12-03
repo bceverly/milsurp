@@ -1314,6 +1314,12 @@ class ItemOut(UTCModel):
     #: is two chances for one of them to become "Not C&R".
     curio_label: str | None = None
     curio_evidence: str | None = None
+    #: Antique -- made in 1898 or earlier -- derived the same way, from the
+    #: shop's word and the year evidence: antique, not_antique or unknown, and
+    #: None for anything not a firearm. See app.services.antique.
+    antique: str | None = None
+    antique_label: str | None = None
+    antique_evidence: str | None = None
     manufacture_year: int | None = None
 
     #: What a collector checks first, read out of the vendor's words: True,
@@ -1653,6 +1659,8 @@ class ItemFacets(BaseModel):
     #: Three states that partition the catalog, so there is no "Anything" row:
     #: clearing the filter is what "any" means here.
     curio: list[FacetValue] = Field(default_factory=list)
+    #: Antique (made in 1898 or earlier), counted the way ``curio`` is.
+    antique: list[FacetValue] = Field(default_factory=list)
     #: Import marks, numbers and finish, each value carrying its ``group``.
     #: Counted over the current results, like the multi-select facets.
     traits: list[FacetValue] = Field(default_factory=list)

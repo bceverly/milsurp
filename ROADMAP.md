@@ -132,6 +132,11 @@ the whole catalog as JSON to the widget that draws the grid. See
 | [Action Firearms Florida](https://actionfirearmsflorida.com/product-category/used-inventory/handguns/) | `action-firearms` | WooCommerce Store API -- a Fort Lauderdale shop's used handguns and long guns and its curio shelf, ~145; serials taken out of titles and descriptions |
 | [Hyatt Guns](https://www.hyattpolice.com/used-firearms/) | `hyatt-guns` | X-Cart, plain HTML -- a Charlotte store's used section, ~357 handguns, rifles and shotguns, a ten-second crawl delay |
 | [SafeSide Tactical](https://www.safesidetactical.com/usedguns) | `safeside-tactical` | Its own ColdFusion storefront -- a Roanoke store's used and consigned guns in stock, ~10; the price only on the product page, read every scan |
+| [National Armory](https://naguns.com/product-category/mil-surp/military-arms/) | `national-armory` | WooCommerce Store API -- the Military Arms category (~310) and, from the same day, the Pre-Owned tree (~1,420 used pistols, revolvers, rifles, shotguns and tactical), ~1,730 in all, every one priced; refused in October before the shop had a surplus section. Its long titles list what comes with the gun ("... Leather Holster"), which the head-noun rule read as accessories; the scraper re-reads those on the title up to the first accessory word (see the December survey) |
+| [Panzerfaust Armory](https://panzerfaustarmory.com/) | `panzerfaust-armory` | **Hostinger's website builder**, the tenth platform base class -- the whole catalog is one JSON request; Rifles and Pistols, ~89, Ammo left out |
+| [Estate Guns & Ammo](https://estategunsandammo.com/collections/military-surplus-firearms/) | `estate-guns` | BigCommerce base class -- the Military Surplus Firearms page, 6 |
+| [Zastava Arms USA](https://zastavaarmsusa.com/surplus/) | `zastava-arms-usa` | WooCommerce Store API -- the surplus shelf (category 150), 10: an M57 Tokarev, PAP M70s, and the magazines, pouches and ammunition beside them |
+| [Axolotl Arms](https://axolotlarms.com/product-category/used/) | `axolotl-arms` | WooCommerce Store API -- Military Surplus and the two used groups, the second kept to what the shop files as a gun; 381 on the first dry run |
 
 **Retired 2026-11-02: Target Sports USA and Vance Outdoors**, scrapers and
 database rows both removed. Target Sports moved from AspDotNetStorefront to
@@ -164,9 +169,9 @@ soon" quietly reverses it. `backend/tests/test_planned_sites.py` fails if a plan
 gains a scraper, so a shipped site cannot go on promising itself.
 
 The platform column matters more than the site, because the reusable base
-class is most of the work: nine are now shipped — WooCommerce (HTML and Store
-API), BigCommerce, Shopify, Magento, PrestaShop, Wix Stores, Searchanise and
-Algolia — and a site on any of them is a subclass of a few lines.
+class is most of the work: ten are now shipped — WooCommerce (HTML and Store
+API), BigCommerce, Shopify, Magento, PrestaShop, Wix Stores, Searchanise,
+Algolia and Hostinger's website builder — and a site on any of them is a subclass of a few lines.
 
 #### The six measured in September 2026 — four resolved, two blocked
 
@@ -1295,6 +1300,26 @@ the fields everything else has settled, by one function the scan and
 `reclassify` both call, so the package's catch-up fills it in for every stored
 listing on upgrade.
 
+### Military surplus survey, December 2026 — **five shipped**, in progress
+
+The owner's list of more military-surplus shops, sent one site at a time from
+2026-12-03 and measured as each one came in. Each was fetched before its
+verdict was written down. **Check this section and the surveys below it before
+surveying again**: three of the first nine had been measured before.
+The four that could be added were built the same day, 2026-12-03, and Axolotl Arms, first filed as unreachable, followed once a second look showed the first one was wrong.
+
+| Site | Verdict |
+| --- | --- |
+| [National Armory](https://naguns.com/product-category/mil-surp/military-arms/) | **Shipped** (`national-armory`). **This reverses the October refusal.** The collector survey turned it down as "a 51,000-item distributor catalog with no used section"; it now has a Mil-Surp category (id 105303) whose Military Arms child (id 148051) holds about 280 guns, every one priced and 160 in stock: SKSs, Ishapore No. 1 Mk IIIs, Chilean 1895 Mausers, a pre-ban Colt AR-15 A2. WooCommerce with the Store API answering. Siblings Mil-Surp Ammo (113) and Military Accessories (74) are not guns. Its Pre-Owned tree (rifles, pistols, revolvers, shotguns and tactical) was added the same day at the owner's request: 1,418 more listings, every one priced. Its titles run the same way ("... Fluted Barrel Hogue Grips Magwell" on a 1911), so a listing the rules call no firearm takes its typed section's kind (Pistols, Revolvers, Rifles, Shotguns); Tactical and the Pre-Owned catch-all, which holds two suppressors, get the title reading. "New old stock", the trade's phrase for unsold inventory, stopped reading as a rifle stock for a Ruger AR-556; production's seven titles saying it kept their reading. Two guns of the 1,729 stay filed as other: the Walther Sportmodell below, and a sold MA-15 whose title ends "Carbon Fiber Handguard". **About 22 of the 311 were misfiled, and that was fixed the same day.** The shop names the gun first and then what comes with it ("1950 Beretta .32 ACP Postwar Italian Police Pistol Leather Holster M1935", "1943 Long Branch No. 4 Mk I* ... Spike Bayonet", "1937 ... Arisaka Type 38 ... Rifle Dust Cover"), and the classifier's head-noun rule takes the last accessory word for the thing being sold. In general that rule is right ("M1 Garand Rifle Leather Sling" is a sling), and price cannot overrule it: at a $300 floor it would have promoted 385 production listings, among them Luger holsters at $995, $575 bayonets and dozens of suppressors. What settles it here is the section, which holds guns alone, so the fix lives in the scraper: a listing the rules call no firearm is classified again on its title up to the first accessory word that follows a gun or a model, and the answer is stated as its kind (`classify.kind_before_extras`). A stripped action ("Receiver & Bolt") stays a part. "Pistole" joined the handgun words for the Hi-Power "Pistole 640(b)"; "Hi-Power" itself was tried and left out, because it promoted a $75 set of P35 grips. One gun remains filed as other, a Walther Sportmodell whose title and description name no type. The stripped receivers, a Krag action, a demilled kit and an inert LAW tube are rightly not firearms |
+| [Panzerfaust Armory](https://panzerfaustarmory.com/) | **Shipped** (`panzerfaust-armory`), **on a new platform.** Hostinger's site builder (Zyro), whose store is one open JSON request: `api-ecommerce.hostinger.com/store/store_01KQDB5R29KT28P3QFQJ44NHNR/products` returns all 98 products (count 98, limit 2000) with title, slug, description, images, a price per variant and `is_available`. 78 are available. Almost all are surplus guns (Mausers, Mosins and M39s, Carcanos, Garands, M1 Carbines, P38s, Lugers, CZ 52s); a handful are crates of surplus ammunition, to be left out. Needs a small scraper of its own, since no base class covers the platform |
+| [Estate Guns & Ammo](https://estategunsandammo.com/collections/military-surplus-firearms/) | **Shipped** (`estate-guns`), **small.** BigCommerce (the `/collections/` path is theirs, not Shopify's), and a plain request gets the page. Six guns on the surplus page, every one priced, four with Add to Cart: a Chinese and a Tula SKS, a 1900 Carl Gustafs M/96, an Oviedo 1945 Mauser, a CZ 27 and a Beretta 1935. The BigCommerce base class fits |
+| [Zastava Arms USA](https://zastavaarmsusa.com/surplus/) | **Shipped** (`zastava-arms-usa`), **small.** WooCommerce with the Store API answering. The Surplus page is an Elementor page whose guns are filed under category 150 (`partd-surplus`, 10 products): a factory-refurbished M57 Tokarev at $409.99, in stock, and three PAP M70 surplus rifles at $899.99 to $1,049.99, sold out. The rest of the category is magazines, pouches and parts. Category 247, One-off Firearms, was opened and left out: its options are new custom ZPAPs, not surplus. Two titles here found classifier gaps, both fixed: "(Serbian Law Enforcement stock)" is stock meaning inventory, and it filed the Tokarev under other; a $11.99 blank-firing adapter read as a rifle |
+| [Langara Arms & Antiques](https://www.langaraarms.com/product-category/military-rifles-shotguns/) | **Already read** (`langara-arms`, shipped in October). Its Military Rifles/Shotguns category is one of the scraper's three sources; production held 95 active listings there on 2026-12-03, the same as the Store API's total, and that morning's scan succeeded |
+| [Edelweiss Arms](https://edelweissarms.com/) | **Still refused, re-measured 2026-12-03.** The product sitemap lists 4,022 products; a random 30 of them were all `OutOfStock`, every one with a price in its schema. The earlier verdict stands: a gallery of past sales, with nothing to track |
+| [Top Gun Supply](https://www.topgunsupply.com/firearms/military-surplus-guns.html) | **Still refused, re-measured 2026-12-03.** The surplus section holds one product, a Yugoslavian SKS, out of stock. The rest of the shop is new guns and accessories |
+| [InterSurplus](https://intersurplus.com/) | **Refused: a Canadian shop that does not sell to the United States.** Its "Shipping - USA" page says so outright and refers American buyers to a U.S. partner (MESJCO LLC); its shipping policy says shipping is only to Canada. Prices are in Canadian dollars. Shopify behind a Cloudflare challenge (403 to a plain request; a headless browser passes). The catalog itself is real: 250 firearms, 248 available |
+| [Axolotl Arms](https://axolotlarms.com/product-category/used/) | **Shipped** (`axolotl-arms`). **The first verdict, "unreachable", was wrong.** The 520s were real, but they were the shop refusing an old browser, not the shop being down: its server answers Cloudflare's 520 to any client that does not claim a current Chrome. Our own agent, curl's and a Chrome/131 agent all get it; Chrome/135 and later, including production's configured Chrome/156, get the page. The first check used a Chrome/131 agent and a browser engine that sent one too, so every probe looked like an outage. The owner could browse the site, which is what sent it back for a second look. No browser is needed: it is WooCommerce with the Store API answering, and robots.txt allows it. **If it starts refusing again, check how old the configured agent's Chrome version has become.** Read: Military Surplus (category 13721, 11 products: a Sig M17 overrun among inert RPGs and an MRE case) and the used guns, which the shop files twice: "Used" (13353, 239) and a "Used DS" group (its three children, 513, 225 of them also under Used). The rest of the store, about 21,800 new guns from a distributor, is not read. Two fixes found in the dry runs: (1) the type comes from the shop's own categories ("revolvers", "bolt-action-rifles"), because "Used" says nothing and a Browning A-Bolt, a Colt Trooper and a Steyr AUG came out "other"; (2) the second used group keeps only what the shop files as a gun. Its other 162 products were new distributor stock (shells, ammunition, chokes, lights, red dots), and the classifier had promoted some of them from their own words, such as a "Handgunner Backpack" and a "12 Gauge" choke tube. The source labels are all "Used", because "Used Handguns" reads to the classifier as a stated type. First full dry run: 381 listings, 147 handguns and 222 rifles. Newsletter: the footer link to /newsletter/ (Klaviyo). |
+
 ### Black powder dealers survey, October 8 2026 — **four shipped, two blocked**
 
 Asked for with the Black powder category: the best places to buy percussion
@@ -1970,9 +1995,9 @@ source is always one click away.
   `ImageStore.store_bytes()`; used by Hunter's Lodge and available to any other
   flyer- or PDF-based vendor.
 - [x] **Done** — Reusable platform base classes. What was planned as
-  WooCommerce and Shopify became nine: WooCommerce (HTML and the Store API),
+  WooCommerce and Shopify became ten: WooCommerce (HTML and the Store API),
   BigCommerce, Shopify (`/products.json`), Magento, PrestaShop, Wix Stores,
-  Searchanise and Algolia. A site on any of them is a subclass of a few lines.
+  Searchanise, Algolia and Hostinger's website builder (2026-12-03). A site on any of them is a subclass of a few lines.
 - [x] **Dropped** — A `Shift4ShopScraper` for **Group D**. The `-cNNNNNNNNN`
   URLs that suggested Shift4Shop belonged to an OpenCart shop; Joe Salter is
   read that way, and the other site did not survive measurement.
@@ -4489,6 +4514,47 @@ until they promote it. The numbers above are what promoting them does.
     this history predates that column; `0037` is the first after it. The helper
     now drops outright where the engine allows it, which is everywhere this
     project runs.
+- **Shipped** 2026-12-03 — Antique status (made in 1898 or earlier), on C&R's
+  terms. `app/services/antique.py`, one column on `items` (`antique_stated`,
+  the shop's own word), migration `0089` to backfill it, an `antique=` filter
+  and facet beside C&R on the browse page, saved searches and want lists, and
+  an Antique line under the C&R line on every firearm listing. Requested by the
+  owner: the Year made filter's "pre-1899" only answered for listings with a
+  year.
+
+  **A derived verdict, as for C&R.** The 1898 cut-off does not roll, so a
+  stored answer would not go stale, but its evidence is the year evidence C&R
+  already keeps, and that is re-read on its own. Deriving it means a better
+  year reaches the antique answer without another backfill. `status()` and
+  `clause()` are held to one answer over every combination by
+  `test_antique.py`. Firearms only, never parts kits; a reproduction reads as
+  silence. The other legal route to "antique", a replica that takes no fixed
+  ammunition, is not this question.
+
+  **The shop's word, read narrowly.** Measured on production 2026-12-03: 1,282
+  active firearm listings use the word, and in descriptions most uses are not a
+  claim: "antique condition", "Flayderman's Guide to Antique American
+  Firearms", "a well known antique dealer", "NRA antique standards". So the
+  word counts in a title unless it names a finish ("Antique Silver"). In a
+  description it counts only as a statement of status: beside "no FFL", after
+  "considered" or "classified", as "pre-1899" or "pre-98", set off as a label,
+  or standing alone at the end, as Joe Salter and Simpson Ltd close every
+  antique's write-up. A denial ("not an antique") is read first. That gives 681
+  claims out of 36,970 active firearms.
+
+  **Which wins was measured, not assumed.** A year the listing says the gun was
+  made in, or a published serial table, outranks the shop: "Antique Colt Single
+  Action Army Revolver - 1915 Production" is not an antique. The shop outranks
+  any other year, including one the C&R reader found written as a date. That
+  was tried as strong and lost: "Finnish M39 Mosin-Nagant on Antique 1895
+  Receiver, 1942 Sako Barrel" is an antique by its receiver. Where the shop's
+  word met a loose later year (16 listings), the shop was right nearly every
+  time: Swiss 1889 and 1897 cadet rifles, a Mannlicher 1888/90, a Colt 3rd
+  Model derringer, Joe Salter's Tranter and Vetterli write-ups.
+
+  **The result on production:** 2,431 active firearms antique, 9,433 not, and
+  25,106 unknown, the same "Not known" share C&R has and offered as a filter
+  state for the same reason.
 
 ### Calibers as a managed list, like makers — **Shipped**
 

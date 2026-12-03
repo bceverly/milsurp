@@ -23,7 +23,7 @@ from sqlalchemy import Select, and_, any_, column, false, func, not_, or_, selec
 from sqlalchemy.orm import Session
 
 from ..models import FirearmModel, Item, utcnow
-from . import carry, curio, traits
+from . import antique, carry, curio, traits
 from . import frames as frame_sizes
 from . import newness as newness_service
 
@@ -338,6 +338,7 @@ def apply_filters[S: Select](  # noqa: PLR0912, PLR0915 - one branch per filter;
     made_max: int | None = None,
     newness: str | None = None,
     excluded: dict[str, list[str]] | None = None,
+    antique_states: list[str] | None = None,
 ) -> S:
     if site_ids:
         stmt = stmt.where(Item.site_id.in_(site_ids))
@@ -368,6 +369,13 @@ def apply_filters[S: Select](  # noqa: PLR0912, PLR0915 - one branch per filter;
         # comparison against a cut-off computed now rather than a stored
         # answer -- which is also why manufacture_year carries an index.
         wanted = [curio.clause(state) for state in curio_states if state in curio.STATES]
+        if wanted:
+            stmt = stmt.where(or_(*wanted))
+
+    if antique_states:
+        # The same judgment as the antique line on a listing's page, built by
+        # antique.clause for the reason curio.clause builds the one above.
+        wanted = [antique.clause(state) for state in antique_states if state in antique.STATES]
         if wanted:
             stmt = stmt.where(or_(*wanted))
 
@@ -510,6 +518,7 @@ EXCLUDABLE = (
     "model",
     "form",
     "curio",
+    "antique",
     "trait",
     "grade",
     "frame",
@@ -550,6 +559,8 @@ def _excluding(name: str, unwanted: list[str]):
         return _without(Item.kind, unwanted, text=False)
     if name == "curio":
         clauses = [curio.clause(state) for state in unwanted if state in curio.STATES]
+    elif name == "antique":
+        clauses = [antique.clause(state) for state in unwanted if state in antique.STATES]
     elif name == "trait":
         known = [value for value in unwanted if value in traits.TRAITS]
         clauses = [traits.traits_clause([value]) for value in known]
@@ -579,6 +590,9 @@ QUERY_PARAMS: dict[str, bool] = {
     # "eligible or I cannot tell" is a real thing to want -- a collector
     # clearing their own licence would rather see the maybes than lose them.
     "curio": True,
+    # Antique (made in 1898 or earlier): antique / not_antique / unknown.
+    # Repeats, for the reason curio does. See app.services.antique.
+    "antique": True,
     # Import marks, matching numbers, the finish: unmarked / import_marked,
     # all_matching / not_matching, original_finish / refinished. See
     # app.services.traits.
@@ -675,6 +689,7 @@ _FILTER_NAMES = {
     "kind": "kinds",
     "form": "forms",
     "curio": "curio_states",
+    "antique": "antique_states",
     "trait": "trait_values",
     "grade": "grades",
     "frame": "frames",
@@ -712,6 +727,7 @@ def parse_query(query_string: str) -> SearchQuery:  # noqa: PLR0912 - one branch
         "forms": None,
         "kinds": None,
         "curio_states": None,
+        "antique_states": None,
         "trait_values": None,
         "grades": None,
         "availability": DEFAULT_AVAILABILITY,
@@ -786,6 +802,13 @@ def _check_choices(filters: dict[str, Any]) -> None:
         unknown = [c for c in filters["curio_states"] if c not in curio.STATES]
         if unknown:
             raise BadQuery(f"Unknown curio state {unknown[0]!r}. Valid: {', '.join(curio.STATES)}.")
+
+    if filters["antique_states"]:
+        unknown = [c for c in filters["antique_states"] if c not in antique.STATES]
+        if unknown:
+            raise BadQuery(
+                f"Unknown antique state {unknown[0]!r}. Valid: {', '.join(antique.STATES)}."
+            )
 
     if filters["trait_values"]:
         unknown = [t for t in filters["trait_values"] if t not in traits.TRAITS]

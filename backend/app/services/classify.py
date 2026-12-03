@@ -1269,6 +1269,12 @@ NON_FIREARM_PATTERNS = (
     # here; only the literal phrase "parts kit" is.
     r"\bparts\s*kits?\b",
     r"\bcleaning\s+kit\b",
+    # A blank-firing adapter is a muzzle plug for training, never a gun:
+    # Zastava Arms USA's "Zastava AK Blank Firing Adapter (Yugoslav Military
+    # Surplus) For 7.62x39 AK-47 Rifles", $11.99, read as a rifle because
+    # "adapter" is in no vocabulary and "Rifles" closes the title. Not when the
+    # title says the gun comes with one. 2026-12-03.
+    r"^(?!.*\b(?:w/|with)\s*(?:an?\s+)?blank).*\bblank[\s-]*firing\s+adapters?\b",
     # Inert rounds, sold for display and for function-checking, are handled by
     # _DEACTIVATED rather than here. That test outranks the vendor's category,
     # which this one does not, and it exempts a gun that has merely been made
@@ -1422,6 +1428,13 @@ PISTOL_PATTERNS = (
     # naming two things, and it is enough: an undecided title no longer
     # overrules the armory.
     r"\bpocket\s+hammer(?:less)?\b",
+    # German for pistol, as the Wehrmacht designated what it adopted: National
+    # Armory's "1941 FN Browning Hi-Power WWII German Occupation Pistole
+    # 640(b) 9mm Holster" said it in no word this knew. Production's twelve
+    # "Pistole" titles were all pistols already, by other words (2026-12-03).
+    # "Hi-Power" itself was tried and left out: it promoted "FN / Browning P35
+    # Hi Power Black Plastic Grips, Late War", $75, to a pistol.
+    r"\bpistole\b",
     r"\b(?:vz|cz)\s*[57]0\b",
     r"\btokarev\b",
     # Ruger's .22 target pistols, which a title names without saying pistol --
@@ -2462,6 +2475,23 @@ _STOCK_DESCRIBED = re.compile(
 _MUZZLELOADER_WORD = re.compile(r"\b(?:percussion|flint[\s-]?lock)\b", re.I)
 
 
+#: "Stock" meaning inventory, where a shop says whose it was: Zastava Arms
+#: USA's "Factory Refurbished Zastava Tokarev M57 7.62x25 (Serbian Law
+#: Enforcement stock)". As the last noun it read as a rifle stock for sale, and
+#: the pistol was filed under other. Only inside parentheses, where it is an
+#: aside about provenance; "police stock" in running text could be a part.
+#: No production title matched on 2026-12-03, so nothing already stored moves.
+#:
+#: And "new old stock", the trade's phrase for never-sold inventory, wherever
+#: it stands: National Armory's "Ruger AR-556 5.56 NATO 16.1" Magpul MOE SL
+#: 08515 *2018 NEW OLD STOCK*" was filed as a stock. Production's seven titles
+#: saying it kept their reading (2026-12-03).
+_STOCK_MEANING_INVENTORY = re.compile(
+    r"\([^()]*\b(?:law\s+enforcement|police)\s+stock\s*\)|\bnew[\s-]+old[\s-]+stock\b",
+    re.I,
+)
+
+
 def _without_parts_mentioned(title_lower: str) -> str:
     """The title less the parts it only mentions: what comes with it, a barrel
     stated in passing by its length or by a word describing it, "belt fed", a
@@ -2470,6 +2500,7 @@ def _without_parts_mentioned(title_lower: str) -> str:
     stripped = _BARREL_DESCRIBED.sub(" ", _without_attached_parts(title_lower))
     stripped = _BARREL_DESCRIBED_BY_WORD.sub(" ", stripped)
     stripped = _CARTRIDGE_CONVERSION.sub(" ", stripped)
+    stripped = _STOCK_MEANING_INVENTORY.sub(" ", stripped)
     if _MUZZLELOADER_WORD.search(stripped):
         stripped = _STOCK_DESCRIBED.sub(" ", stripped)
     return _BELT_FED.sub(" ", stripped)
@@ -2881,6 +2912,60 @@ def classify_firearm(  # noqa: PLR0911 - one return per rule class; a single
         return _kind_from_caliber(caliber)
 
     return (is_rifle, is_pistol)
+
+
+#: Where a title stops naming the gun and starts listing what comes with it,
+#: for :func:`kind_before_extras`: the accessory vocabulary, plus the three
+#: words a gun's own furniture is listed under ("Sadlak Airborne Mount",
+#: "Matching Bolt", "30 Round Mag").
+_EXTRAS_START = re.compile(_ACCESSORY_NOUN.pattern + r"|\b(?:mounts?|bolts?|mags?)\b", re.I)
+
+
+#: A title selling the action alone, which no cut makes a gun: "WWII Japanese
+#: Type 99 Arisaka Receiver & Bolt 7.7 Jap Stripped Action", $74.99.
+_STRIPPED_ACTION = re.compile(
+    r"\bstripped\s+(?:actions?|receivers?)\b|\breceivers?\s*(?:&|and|\+)\s*bolts?\b", re.I
+)
+
+
+def kind_before_extras(
+    title: str, description: str | None = None, price: float | None = None
+) -> str | None:
+    """The firearm a title names before it lists what comes with it.
+
+    **Only for a section the vendor keeps for firearms alone.** National Armory
+    file accessories in a sibling section, and name a gun and then everything
+    in the box: "1950 Beretta .32 ACP Postwar Italian Police Pistol Leather
+    Holster M1935", "1943 Long Branch No. 4 Mk I* Lee-Enfield .303 British 25"
+    Spike Bayonet". The head-noun rule reads those as a holster and a bayonet,
+    and in general it is right to: "M1 Garand Rifle Leather Sling" is a sling,
+    and price does not tell them apart either -- production has Luger holsters
+    at $995 and bayonets at $575 (measured 2026-12-03). The section is the
+    evidence, so the caller is the scraper that knows it.
+
+    The title is cut at the first accessory word that follows a firearm or a
+    model, and what is left is classified as usual. Returns "Rifle" or
+    "Pistol" for the scraper to state, or None. A part stays a part: "Type 99
+    Arisaka Receiver & Bolt" is a receiver once the bolt is cut away.
+    """
+    title_lower = _TRADEMARKS.sub("", title or "").lower()
+    if _STRIPPED_ACTION.search(title_lower):
+        return None
+    for extra in _EXTRAS_START.finditer(title_lower):
+        before = title_lower[: extra.start()]
+        if not _NAMES_A_FIREARM_OR_MODEL.search(before):
+            continue
+        # The description as well, as enrich() reads it: a title cut short
+        # may name no type that its prose does. The trailing junk includes an
+        # en dash, written as an escape so it cannot pass for a hyphen.
+        cut = before.rstrip(" -\u2013,/&+(")
+        is_rifle, is_pistol = classify_firearm(
+            cut, description, extract_caliber(cut, description), price
+        )
+        if is_rifle != is_pistol:
+            return "Rifle" if is_rifle else "Pistol"
+        return None
+    return None
 
 
 def finer_kind(

@@ -52,6 +52,7 @@ from ..scrapers import (
     get_scraper_class,
 )
 from . import (
+    antique,
     armory,
     arsenals,
     blackpowder,
@@ -832,6 +833,9 @@ def _apply_catalog(session: Session, item: Item, trusted: bool, *, adopt: bool =
     item.cr_stated = reading.stated
     item.manufacture_year = reading.year
     item.cr_evidence = reading.evidence
+    # The shop's word on antique status, re-read every scan on the same terms.
+    # The verdict comes from this and the year evidence; see app.services.antique.
+    item.antique_stated = antique.read(item.title, item.description if trusted else None).stated
 
     # Import marks, matching numbers, the finish and the condition grade, on
     # the same terms: evidence re-read every scan, the vendor's words kept

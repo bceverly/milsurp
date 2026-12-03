@@ -51,6 +51,7 @@ from ..schemas import (
     VariantBrief,
 )
 from ..services import (
+    antique,
     audit,
     curio,
     delivered,
@@ -175,6 +176,17 @@ def _checked_curio(wanted: list[str] | None) -> list[str] | None:
     return wanted
 
 
+def _checked_antique(wanted: list[str] | None) -> list[str] | None:
+    """Refuse an antique state nothing knows, for the reason curio does."""
+    unknown = [state for state in wanted or [] if state not in antique.STATES]
+    if unknown:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unknown antique state {unknown[0]!r}. Valid: {', '.join(antique.STATES)}.",
+        )
+    return wanted
+
+
 def _checked_traits(wanted: list[str] | None) -> list[str] | None:
     """Refuse a trait or a grade nothing knows, for the reason curio does."""
     unknown = [value for value in wanted or [] if value not in traits.TRAITS]
@@ -244,6 +256,11 @@ def _to_out(
         data.curio = curio.of(item)
         data.curio_label = CURIO_LABELS.get(data.curio)
         data.curio_evidence = curio.evidence_of(item)
+        # Antique (made in 1898 or earlier), on the same terms: derived here,
+        # and the filter derives it the same way from antique.clause().
+        data.antique = antique.of(item)
+        data.antique_label = antique.LABELS.get(data.antique)
+        data.antique_evidence = antique.evidence_of(item)
     data.manufacture_year = item.manufacture_year
     # Only for a firearm, as C&R is: "all matching" on a bayonet listing is
     # about the bayonet, and the question these answer is about a gun.
@@ -301,6 +318,17 @@ CURIO_LABELS = {
     curio.NOT_ELIGIBLE: "Not eligible by age",
     curio.UNKNOWN: "Not known",
 }
+
+
+def _antique_counts(session: DbSession, base: Select) -> list[FacetValue]:
+    """How many listings each antique state would show; see _curio_counts."""
+    states = antique.STATES
+    columns = [func.count(case((antique.clause(state), 1))) for state in states]
+    row = session.execute(base.with_only_columns(*columns)).one()
+    return [
+        FacetValue(value=state, label=antique.LABELS[state], count=int(n))
+        for state, n in zip(states, row, strict=True)
+    ]
 
 
 def _curio_counts(session: DbSession, base: Select) -> list[FacetValue]:
@@ -657,6 +685,7 @@ def _all_facets(
     )
     facets.kinds = _kind_counts(session, filtered(kinds=None))
     facets.curio = _curio_counts(session, filtered(curio_states=None, drop="curio"))
+    facets.antique = _antique_counts(session, filtered(antique_states=None, drop="antique"))
     facets.traits = _trait_counts(
         session, filtered(trait_values=None, drop="trait"), chosen.get("traits")
     )
@@ -690,6 +719,10 @@ def list_items(
     ),
     curio: list[str] | None = Query(
         default=None, description="Curio and relic: eligible | not_eligible | unknown"
+    ),
+    antique: list[str] | None = Query(
+        default=None,
+        description="Made in 1898 or earlier: antique | not_antique | unknown",
     ),
     trait: list[str] | None = Query(
         default=None,
@@ -731,6 +764,7 @@ def list_items(
         )
 
     curio_states = _checked_curio(curio)
+    antique_states = _checked_antique(antique)
     trait_values = _checked_traits(trait)
     grades = _checked_grades(grade)
     frames = _checked_frames(frame)
@@ -751,6 +785,7 @@ def list_items(
         models: list[str] | None = model,
         forms: list[str] | None = form,
         curio_states: list[str] | None = curio_states,
+        antique_states: list[str] | None = antique_states,
         trait_values: list[str] | None = trait_values,
         grades: list[str] | None = grades,
         min_price: float | None = min_price,
@@ -772,6 +807,7 @@ def list_items(
             models=models,
             forms=forms,
             curio_states=curio_states,
+            antique_states=antique_states,
             trait_values=trait_values,
             grades=grades,
             availability=availability,
@@ -942,6 +978,7 @@ def export_items(
     kind: list[str] | None = Query(default=None),
     form: list[str] | None = Query(default=None),
     curio: list[str] | None = Query(default=None),
+    antique: list[str] | None = Query(default=None),
     trait: list[str] | None = Query(default=None),
     grade: list[str] | None = Query(default=None),
     availability: str = Query(default="available"),
@@ -986,6 +1023,7 @@ def export_items(
         models=model,
         forms=form,
         curio_states=_checked_curio(curio),
+        antique_states=_checked_antique(antique),
         trait_values=_checked_traits(trait),
         grades=_checked_grades(grade),
         kinds=kind,

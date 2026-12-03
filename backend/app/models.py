@@ -1192,6 +1192,11 @@ class Item(Base, TimestampMixin):
     #: Which of the three sources answered, so a page can show its working
     #: instead of asserting a conclusion about a regulated purchase.
     cr_evidence: Mapped[str | None] = mapped_column(String(16))
+    #: The shop's own word on antique status (made in 1898 or earlier): True
+    #: where it calls the gun an antique, False where it says it is not, None
+    #: where it is silent. The verdict is derived from this and the year
+    #: evidence above -- see app.services.antique. 2026-12-03.
+    antique_stated: Mapped[bool | None] = mapped_column(Boolean)
 
     # -- what a collector checks first, read out of the vendor's own words
     #

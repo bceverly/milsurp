@@ -13,7 +13,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { api } from "../api.js";
 import { useDebounced, useOptimisticSearchParams, useTitle } from "../hooks.js";
 import PriceRange from "../components/PriceRange.jsx";
@@ -223,6 +223,10 @@ const FACETS = [
   // says nothing either way, and hiding those would quietly answer a legal
   // question this application is in no position to answer.
   { param: "curio", facet: "curio", title: "C&R" },
+  // Beside it, for the other question about what a collector may buy and how
+  // it ships: made in 1898 or earlier. "Not known" is offered for the reason
+  // it is under C&R (app/services/antique.py).
+  { param: "antique", facet: "antique", title: "Antique" },
   // Then, because it is the coarsest cut and the shortest list: a dozen
   // values against several hundred makers. The five Type buttons cannot
   // express it — a flintlock pistol and a percussion revolver are both
@@ -400,6 +404,62 @@ function FacetGroup({ title, options, selected, removed = [], onToggle, onModeCh
       </div>
     </details>
   );
+}
+
+/*
+ * Coming back to the list where you left it (2026-12-03).
+ *
+ * Back from a listing used to land at the top, because the list was fetched
+ * again: for a moment the page was nearly empty, so the browser had nowhere
+ * to put you. Two things fix it. The last few results are kept in memory, so
+ * coming back draws the same list at once; it is still fetched again quietly,
+ * so a price or a wishlist change shows up. And the scroll position is saved
+ * for each history entry, so Back (or a reload) puts you where you were.
+ * Thumbnails hold a fixed 4:3 box, so the page is its full height before the
+ * pictures arrive.
+ */
+const RESULTS_KEPT = 8;
+const keptResults = new Map();
+
+function keepResult(key, result) {
+  keptResults.delete(key);
+  keptResults.set(key, result);
+  while (keptResults.size > RESULTS_KEPT) {
+    keptResults.delete(keptResults.keys().next().value);
+  }
+}
+
+const scrollKey = (entry) => `browse-scroll:${entry}`;
+
+// Whether the list has been shown in this document yet. Every fresh page load
+// is history entry "default" and arrives as a POP, so without this a bookmark,
+// or the site opened again in the same tab, jumped to wherever the last visit
+// had scrolled. A fresh load restores nothing; a reload or Back into the page
+// does, and so does every return to the list within it.
+let shownInThisDocument = false;
+
+function arrivedByHistory() {
+  if (shownInThisDocument) return true;
+  const [load] = window.performance?.getEntriesByType?.("navigation") ?? [];
+  return load?.type === "reload" || load?.type === "back_forward";
+}
+
+function savedScroll(entry) {
+  try {
+    const saved = Number(window.sessionStorage.getItem(scrollKey(entry)));
+    return Number.isFinite(saved) && saved > 0 ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveScroll(entry, top) {
+  try {
+    window.sessionStorage.setItem(scrollKey(entry), String(Math.round(top)));
+  } catch {
+    // Private browsing can refuse storage; coming back at the top is the old
+    // behavior, not a failure.
+  }
 }
 
 function ItemCard({ item }) {
@@ -668,13 +728,28 @@ export default function Browse() {
     madeMax,
   ]);
 
+  const queryKey = useMemo(() => JSON.stringify(query), [query]);
+
+  // A list already seen is drawn before the first paint, so coming back shows
+  // it at once rather than an empty page; see keptResults.
+  useLayoutEffect(() => {
+    const kept = keptResults.get(queryKey);
+    if (kept) {
+      setData(kept);
+      setLoading(false);
+    }
+  }, [queryKey]);
+
   useEffect(() => {
     let canceled = false;
-    setLoading(true);
+    // Quietly, when the list is already on screen: a loading row would push
+    // the grid down under the reader.
+    if (!keptResults.has(queryKey)) setLoading(true);
     setError(null);
     api
       .items(query)
       .then((result) => {
+        keepResult(queryKey, result);
         if (!canceled) setData(result);
       })
       .catch((err) => {
@@ -686,7 +761,49 @@ export default function Browse() {
     return () => {
       canceled = true;
     };
-  }, [query]);
+  }, [query, queryKey]);
+
+  // Where the reader is, saved for this history entry as they scroll, and put
+  // back when they return to it with Back or a reload.
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const restoreTo = useRef(
+    navigationType === "POP" && arrivedByHistory() ? savedScroll(location.key) : null,
+  );
+  useEffect(() => {
+    shownInThisDocument = true;
+  }, []);
+  // A layout effect, so the listener is gone in the same commit that swaps
+  // the list for a listing. Left to a passive effect it outlived the swap: the
+  // listing page is shorter, the browser clamped the scroll to 0, and that 0
+  // was saved as where the reader had been (about one Back in three). The
+  // address check is the second guard: nothing is saved once the list is no
+  // longer the page on screen. (The address, not history.state: the entry a
+  // page load creates carries no state, and that guard refused every save.)
+  useLayoutEffect(() => {
+    const entry = location.key;
+    const here = location.pathname + location.search;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        if (window.location.pathname + window.location.search !== here) return;
+        saveScroll(entry, window.scrollY);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [location.key, location.pathname, location.search]);
+  useLayoutEffect(() => {
+    if (restoreTo.current === null || !data) return;
+    const top = restoreTo.current;
+    restoreTo.current = null;
+    window.scrollTo({ top });
+  }, [data]);
 
   // For FILTER changes only. Narrowing the result set renumbers the pages, so
   // whatever page you were on no longer means anything and is dropped.

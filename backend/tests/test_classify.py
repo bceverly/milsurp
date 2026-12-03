@@ -2633,3 +2633,117 @@ class TestPoliceSurplusSaidInTheTitle:
         assert (
             classify.enrich(title, price=price, category="Used Guns")["is_police_surplus"] is False
         )
+
+
+class TestZastavaSurplusShelf:
+    """Two titles from Zastava Arms USA's surplus shelf, 2026-12-03."""
+
+    def test_stock_meaning_inventory_is_not_a_rifle_stock(self):
+        title = "Factory Refurbished Zastava Tokarev M57 7.62×25 (Serbian Law Enforcement stock)"
+        assert classify.enrich(title, price=409.99)["is_pistol"] is True
+
+    def test_a_stock_outside_an_aside_is_unchanged(self):
+        """Only the parenthetical aside is provenance; running text may be a part."""
+        assert classify._STOCK_MEANING_INVENTORY.search("mosin nagant police stock") is None
+
+    def test_a_blank_firing_adapter_is_not_a_rifle(self):
+        title = (
+            "Zastava AK Blank Firing Adapter (Yugoslav Military Surplus) For 7.62×39 AK-47 Rifles"
+        )
+        found = classify.enrich(title, price=11.99)
+        assert (found["is_rifle"], found["is_pistol"]) == (False, False)
+
+    @pytest.mark.parametrize(
+        "title",
+        [
+            "Yugo M70 AK Rifle with Blank Firing Adapter",
+            "Yugo M70 AK Rifle w/ Blank Firing Adapter",
+        ],
+    )
+    def test_a_rifle_that_comes_with_one_still_is_one(self, title):
+        assert classify.enrich(title, price=899.0)["is_rifle"] is True
+
+
+class TestKindBeforeExtras:
+    """National Armory name a gun and then what comes in the box (2026-12-03).
+
+    Only a scraper whose section holds guns alone may ask this; the head-noun
+    rule is right in general, and these titles still read as accessories.
+    """
+
+    @pytest.mark.parametrize(
+        ("title", "price", "kind"),
+        [
+            (
+                "1950 Beretta .32 ACP Postwar Italian Police Pistol Leather Holster M1935",
+                499.99,
+                "Pistol",
+            ),
+            (
+                "1943 Long Branch No. 4 Mk I* Lee-Enfield .303 British 25″ Spike Bayonet",
+                849.99,
+                "Rifle",
+            ),
+            (
+                "1920 Arisaka Type 38 Infantry Rifle 6.5×50 Intact Dust Cover Ground Mum",
+                549.99,
+                "Rifle",
+            ),
+            (
+                "1991 Norinco SKS 7.62×39 16.5″ Folding Stock 30 Round Mag Free Scope",
+                799.99,
+                "Rifle",
+            ),
+            (
+                "1988 CZ M82 9×18 Makarov Fixed Barrel Blowback Pistol Two Mags & Holster",
+                699.99,
+                "Pistol",
+            ),
+            (
+                "1941 FN Browning Hi-Power WWII German Occupation Pistole 640(b) 9mm Holster",
+                3499.99,
+                "Pistol",
+            ),
+            (
+                "Springfield Armory M1A .308 Win Archangel Stock Sadlak Airborne Mount M14",
+                1549.99,
+                "Rifle",
+            ),
+        ],
+    )
+    def test_the_gun_named_first_is_the_gun(self, title, price, kind):
+        assert classify.kind_before_extras(title, None, price) == kind
+
+    @pytest.mark.parametrize(
+        "title",
+        [
+            "WWII Japanese Type 99 Arisaka Receiver & Bolt 7.7 Jap Stripped Action C&R",
+            "1978 US M72A2 LAW 66mm Anti-Tank Rocket Launcher Tube - Empty / Inert",
+            "Springfield Model 1896 Action .30-40 Krag",
+        ],
+    )
+    def test_a_part_stays_a_part(self, title):
+        assert classify.kind_before_extras(title, None, 150.0) is None
+
+    def test_the_general_rule_is_untouched(self):
+        """A holster titled for the gun it fits is still a holster."""
+        title = "1950 Beretta .32 ACP Postwar Italian Police Pistol Leather Holster M1935"
+        assert classify.classify_firearm(title, None, None, 499.99) == (False, False)
+
+    def test_pistole_is_a_pistol(self):
+        title = "CZ Pistole vz.82"
+        assert classify.classify_firearm(title, None, None, 400.0) == (False, True)
+
+
+class TestNewOldStock:
+    def test_new_old_stock_is_inventory(self):
+        """No longer vetoed as a stock; the title names no rifle on its own,
+        and its section and description settle the rest."""
+        title = "ruger ar-556 5.56 nato 16.1″ magpul moe sl 08515 *2018 new old stock*"
+        assert classify._definitely_not_a_firearm(title) is False
+        assert classify._is_not_a_firearm(title) is False
+
+    def test_a_part_sold_as_new_old_stock_is_still_a_part(self):
+        title = "Galil ARM Barrel - CZ Factory New Old Stock"
+        found = classify.enrich(title, price=150.0)
+        assert (found["is_rifle"], found["is_pistol"]) == (False, False)

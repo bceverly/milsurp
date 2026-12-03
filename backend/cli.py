@@ -1851,6 +1851,42 @@ def _add_curio_backfill_command(sub) -> None:
     command.set_defaults(func=cmd_curio_backfill)
 
 
+def cmd_antique_backfill(args: argparse.Namespace) -> int:
+    """Re-read stored listings for the shop's word on antique status.
+
+    Migration 0089 fills the column when it runs; this is for after the rules
+    in ``app.services.antique`` change. ``--recompute`` re-reads every listing,
+    clearing a reading the rules no longer give.
+    """
+    from app.services import antique
+
+    with session_scope() as session:
+        counts = antique.backfill(session, only_missing=not args.recompute)
+
+    print(f"Examined {counts.get('examined', 0)} listing(s).")
+    print(f"  shop says antique      {counts.get('antique', 0)}")
+    print(f"  shop says not antique  {counts.get('not_antique', 0)}")
+    print(
+        "\nThe verdict is worked out when it is asked for, from this and the year "
+        "evidence -- this column holds what the shop said, not the answer."
+    )
+    return 0
+
+
+def _add_antique_backfill_command(sub) -> None:
+    command = sub.add_parser(
+        "antique-backfill",
+        help="Re-read stored listings for the shop's word on antique status.",
+    )
+    command.add_argument(
+        "--recompute",
+        action="store_true",
+        help="Re-read every listing, not only those carrying no reading yet. "
+        "For after the rules in app.services.antique have been changed.",
+    )
+    command.set_defaults(func=cmd_antique_backfill)
+
+
 def cmd_traits_backfill(args: argparse.Namespace) -> int:
     """Re-read stored listings for import marks, numbers, finish and condition.
 
@@ -2266,6 +2302,7 @@ def build_parser() -> argparse.ArgumentParser:  # noqa: PLR0915 - a statement pe
     _add_reclassify_command(sub)
     _add_refetch_details_command(sub)
     _add_curio_backfill_command(sub)
+    _add_antique_backfill_command(sub)
     _add_traits_backfill_command(sub)
     _add_barrels_backfill_command(sub)
 
