@@ -131,6 +131,10 @@ def redeem(
         user.password_hash = hash_password(new_password, config)
         user.token_version += 1
         row.used_at = utcnow()
+        # Flushed before the sweep below. These sessions do not autoflush, so
+        # without it the query still sees this row as unused and deletes it,
+        # taking the record of when the link was spent with it.
+        session.flush()
         # Anything else outstanding for this account goes too: the password has
         # changed, so a second link would set it again from an older mail.
         _invalidate(session, user)

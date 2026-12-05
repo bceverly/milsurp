@@ -92,6 +92,19 @@ class TestRedeeming:
             is None
         )
 
+    def test_the_spent_link_is_kept_with_when_it_was_used(self, seeded, viewer, app_config):
+        """The used row is the only record that the reset happened. It once
+        went in the same sweep as the unused ones, because the session does
+        not autoflush and the sweep still saw it as live."""
+        issued = passwordreset.issue(seeded, viewer, None, app_config)
+        seeded.commit()
+        passwordreset.redeem(seeded, issued.token, NEW_PASSWORD, app_config)
+        seeded.commit()
+
+        rows = seeded.query(PasswordResetToken).filter_by(user_id=viewer.id).all()
+        assert len(rows) == 1
+        assert rows[0].used_at is not None
+
     def test_every_open_session_is_signed_out(self, seeded, viewer, app_config):
         """A reset is usually somebody saying they have lost control of
         something. Leaving live tokens alone would make this a smaller fix than
