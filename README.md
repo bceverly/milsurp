@@ -3486,6 +3486,16 @@ is overridden to js-yaml 4, whose argparse 2 has no sprintf-js at all; the one
 call it makes, `yaml.load()`, is in both, and only for a `.nycrc.yaml`, which
 this project does not have (it uses `.nycrc.json`).
 
+`flat-cache` (under eslint 8, through `file-entry-cache`) asks for rimraf 3,
+which brings glob 7, and glob 7 carries the advisory on absolute `ignore`
+patterns being bypassed when the root path contains braces. The only upgrade
+that clears it from above is eslint 10, which drops `.eslintrc` for flat config
+and is past what `eslint-plugin-react-hooks` 4 supports -- a migration of its
+own, not a dependency bump. So `flat-cache` is overridden to rimraf 6, which
+uses a current glob. Its one call, `rimraf.sync(file, { glob: false })` to
+delete a cache file, is in both versions; and this project's lint does not use
+eslint's `--cache` anyway.
+
 ### MITRE's "Lucky 13"
 
 Steve Christey's [Unforgivable Vulnerabilities](https://cwe.mitre.org/documents/unforgivable_vulns/unforgivable.pdf)

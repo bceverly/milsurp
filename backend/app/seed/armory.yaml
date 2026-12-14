@@ -9469,7 +9469,15 @@ models:
   capacity: 8
   status: approved
 - name: Bernardelli Model 69
-  status: pending
+  aliases:
+  - Bernardelli 69
+  - Bernardelli M69
+  - Bernardelli Mod. 69
+  kind: pistol
+  country: Italy
+  manufacturers:
+  - Bernardelli
+  status: approved
 - name: Bernardelli Model 80
   aliases:
   - Bernardelli 80
@@ -37611,6 +37619,9 @@ models:
 - name: M66
   status: pending
   enabled: false
+- name: M69/70
+  status: pending
+  enabled: false
 - name: M70
   status: approved
   enabled: false
@@ -45102,7 +45113,8 @@ models:
   status: merged
   enabled: false
 - name: PC 627
-  status: pending
+  status: merged
+  enabled: false
 - name: PC 642
   status: merged
   enabled: false
@@ -52986,9 +52998,6 @@ models:
   manufacturers:
   - Sig Sauer
   status: approved
-- name: SIG SAUER 1911
-  status: pending
-  enabled: false
 - name: Sig Sauer 1911
   aliases:
   - Sig 1911
@@ -53192,6 +53201,9 @@ models:
     status: approved
   status: approved
   notes: 'Added 2026-10-12: audit of modern firearms that matched no model.'
+- name: SIG SAUER 1911
+  status: pending
+  enabled: false
 - name: Sig Sauer 47/8
   aliases:
   - 47/8
@@ -59667,6 +59679,7 @@ models:
   - Smith & Wesson 627
   - S&W 627
   - Smith and Wesson 627
+  - PC 627
   kind: revolver
   country: United States
   manufacturers:
@@ -67422,6 +67435,7 @@ models:
   status: approved
 - name: STS 2
   status: pending
+  enabled: false
 - name: SUHL 125
   status: merged
   enabled: false
@@ -73547,6 +73561,8 @@ models:
   - Vetterli 1869/71
   - M1869/71 Vetterli
   - Model 1869/71 Vetterli
+  - Vetterli M69/70
+  - Vetterli 69/70
   kind: rifle
   country: Switzerland
   status: approved
