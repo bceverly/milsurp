@@ -1,6 +1,6 @@
 # Web framework and server
-fastapi>=0.165.0,<1.0
-uvicorn[standard]>=0.55.0,<1.0
+fastapi>=0.167.0,<1.0
+uvicorn[standard]>=0.56.0,<1.0
 python-multipart>=0.0.34
 email-validator>=2.4.0
 
@@ -8,7 +8,7 @@ email-validator>=2.4.0
 # 2.1 at least: the code relies on its typed Row unpacking (Result.tuples() is
 # deprecated there, and the warnings-as-errors suite fails on it), and the
 # annotations are written for its stubs -- mypy on 2.0 reads them differently.
-SQLAlchemy>=2.1.9,<3.0
+SQLAlchemy>=2.1.10,<3.0
 alembic>=1.20.1,<2.0
 # Mako is alembic's template engine (it renders new migration files), not
 # imported here, and declared for the same reason as urllib3 below: alembic
@@ -22,7 +22,7 @@ mako>=1.4.3
 # the test suite exercises both. Unused, it costs a few megabytes and nothing
 # at runtime. [binary] ships the libpq wheels, so there is no build step and no
 # libpq-dev to install.
-psycopg[binary]>=3.3.9
+psycopg[binary]>=3.3.10
 
 # Configuration
 PyYAML>=6.0.4
@@ -50,8 +50,8 @@ requests>=2.34.2
 # both fixed in 2.8.0. pip-audit did not know of either yet (2026-10-02).
 urllib3>=2.8.0
 beautifulsoup4>=4.15.0
-lxml>=6.2.0
-selenium>=4.54.0
+lxml>=6.2.1
+selenium>=4.55.0
 
 # OCR, for vendors that publish a scanned flyer instead of a catalog
 # (Hunter's Lodge). This is only the Python binding: it needs the `tesseract`
