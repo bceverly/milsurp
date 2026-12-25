@@ -1,7 +1,16 @@
 # Web framework and server
 fastapi>=0.165.0,<1.0
+# Starlette is FastAPI's foundation, not imported here, and declared for the
+# same reason as urllib3 below: fastapi still allows 1.6.0, and everything
+# before 1.11.2 carries two advisories Snyk rates high --
+# SNYK-PYTHON-STARLETTE-24583851 (CVE-2026-155725, fixed 1.11.0) and
+# SNYK-PYTHON-STARLETTE-24633707 (CVE-2026-156195, fixed 1.11.2). pip-audit
+# did not know of either yet (2026-12-25), and production was on 1.10.0.
+starlette>=1.11.2
 uvicorn[standard]>=0.55.0,<1.0
-python-multipart>=0.0.34
+# 0.0.36 or later: SNYK-PYTHON-PYTHONMULTIPART-24526747 (CVE-2026-154999),
+# rated high, is fixed there. Production was on 0.0.34 (2026-12-25).
+python-multipart>=0.0.36
 email-validator>=2.4.0
 
 # Database

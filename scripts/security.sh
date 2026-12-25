@@ -225,9 +225,35 @@ fi
 section "pip-audit / npm audit — dependency CVEs"
 # These need no account, so they are the fallback when Snyk is unavailable.
 AUDIT_FAILED=0
+
+# Python advisories with no fixed release to move to, excused until a date, as
+# ID:last-day-excused, the same rule as NPM_AUDIT_EXCEPTIONS below: each lapses
+# on its own and the scan fails again, saying why.
+#
+# CVE-2026-137940 / GHSA-rr9w-vmjp-9cg9, Pillow ImageMath INT32_MIN / -1 crash
+# (added 2026-12-25): 13.0.0, the newest, is affected and the advisory names no
+# fix. It is reached only through ImageMath divide or modulo, which nothing
+# here calls. Drop it once Pillow ships a fixed release.
+PIP_AUDIT_EXCEPTIONS=(
+  "CVE-2026-137940:2027-01-31"
+)
+PIP_AUDIT_IGNORES=()
+TODAY=$(date -u +%F)
+for exception in "${PIP_AUDIT_EXCEPTIONS[@]}"; do
+  id=${exception%%:*}
+  until_day=${exception#*:}
+  if [[ "$TODAY" > "$until_day" ]]; then
+    note "pip-audit exception $id lapsed on $until_day — it counts again"
+  else
+    PIP_AUDIT_IGNORES+=(--ignore-vuln "$id")
+    note "pip-audit: $id excused until $until_day (see scripts/security.sh)"
+  fi
+done
+
 if have_venv pip-audit; then
-  if "$VENV/bin/pip-audit" -r backend/requirements.txt --desc off 2>/dev/null; then
-    ok "pip-audit: no known vulnerabilities"
+  if "$VENV/bin/pip-audit" -r backend/requirements.txt --desc off \
+       "${PIP_AUDIT_IGNORES[@]}" 2>/dev/null; then
+    ok "pip-audit: no known vulnerabilities beyond the dated exceptions"
   else
     bad "pip-audit found vulnerable Python packages"
     AUDIT_FAILED=1

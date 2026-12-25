@@ -117,6 +117,9 @@ def generate_keys() -> tuple[str, str]:
     goes into the same YAML file as the other secrets, one line each, and a PEM
     block in a config file is a multi-line value somebody's editor will reflow.
     """
+    # P-256 is not a choice here: VAPID signs with ES256 (RFC 8292), and a push
+    # service rejects a key on any other curve.
+    # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size  # noqa: ERA001
     key = ec.generate_private_key(ec.SECP256R1())
     private = key.private_numbers().private_value.to_bytes(32, "big")
     public = key.public_key().public_bytes(
@@ -184,6 +187,9 @@ def encrypt(payload: bytes, subscriber_public: bytes, auth_secret: bytes) -> byt
     ``Content-Encoding:`` strings are what RFC 8188 specifies and are not
     interchangeable.
     """
+    # P-256 because the browser's subscription key is P-256 (RFC 8291), and
+    # ECDH needs both halves on the same curve.
+    # nosemgrep: python.cryptography.security.insufficient-ec-key-size.insufficient-ec-key-size  # noqa: ERA001
     ephemeral = ec.generate_private_key(ec.SECP256R1())
     ephemeral_public = ephemeral.public_key().public_bytes(
         serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint
