@@ -163,6 +163,12 @@ class TestTheOrderTheyAreReported:
         found = watchlist.updates(clean_db, user, utcnow() - timedelta(hours=24))
         assert [u.news for u in found] == [News.SOLD, News.TARGET, News.DEARER]
 
+    def test_every_kind_of_news_has_a_place(self):
+        """A News value without a rank raised KeyError mid-sort and took the
+        whole digest down with it."""
+        assert set(watchlist._REPORT_ORDER) == set(News)
+        assert set(watchlist.HEADLINES) == set(News)
+
 
 class TestTheApi:
     def test_starring_is_idempotent(self, client, normal_user, clean_db, watcher):
@@ -550,6 +556,19 @@ class TestBackInStock:
         self._restock(clean_db, item)
         since = utcnow() - timedelta(days=1)
         assert watchlist.news_for(watch, item, since) is News.BACK
+
+    def test_and_the_digest_can_sort_it_among_the_rest(self, clean_db, watcher):
+        """The return used to reach news_for but crash updates(), so the
+        digest for anyone with a restocked watch failed every run."""
+        user, site = watcher
+        _watch, item = self._watching_sold(clean_db, user, site, alert=False)
+        self._restock(clean_db, item)
+        _watched(clean_db, user, site, price=950, previous=900, moved_hours_ago=1)
+        _watched(clean_db, user, site, price=400, sold=True, moved_hours_ago=1)
+        clean_db.commit()
+
+        found = watchlist.updates(clean_db, user, utcnow() - timedelta(days=1))
+        assert [u.news for u in found] == [News.SOLD, News.BACK, News.DEARER]
 
     def test_the_api_remembers_it(self, client, normal_user, clean_db, watcher):
         _user, site = watcher

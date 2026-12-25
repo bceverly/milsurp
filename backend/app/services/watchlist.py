@@ -57,6 +57,17 @@ HEADLINES = {
 }
 
 
+#: The order ``updates`` reports them in. Every ``News`` must appear: a value
+#: missing here once raised KeyError and stopped the whole digest for anyone
+#: watching a listing that came back in stock.
+_REPORT_ORDER = {
+    news: rank
+    for rank, news in enumerate(
+        (News.SOLD, News.GONE, News.BACK, News.TARGET, News.CHEAPER, News.DEARER)
+    )
+}
+
+
 @dataclass(frozen=True)
 class Update:
     """One watched listing with something to report."""
@@ -268,11 +279,10 @@ def mark_update(update: Update, when: datetime) -> None:
 def updates(session: Session, user: User, since: datetime) -> list[Update]:
     """Everything worth telling this user about their watchlist.
 
-    Ordered by how much it matters: an ending first, then a target reached,
-    then ordinary movement. A watcher scanning one email wants the rifle that
-    sold before the one that went up eleven dollars.
+    Ordered by how much it matters: an ending first, then a return to stock,
+    then a target reached, then ordinary movement. A watcher scanning one email
+    wants the rifle that sold before the one that went up eleven dollars.
     """
-    order = {News.SOLD: 0, News.GONE: 1, News.TARGET: 2, News.CHEAPER: 3, News.DEARER: 4}
     found: list[Update] = []
     for watch in for_user(session, user):
         item = watch.item
@@ -281,5 +291,5 @@ def updates(session: Session, user: User, since: datetime) -> list[Update]:
         news = news_for(watch, item, since)
         if news is not None:
             found.append(Update(watch=watch, item=item, news=news))
-    found.sort(key=lambda update: (order[update.news], update.item.title or ""))
+    found.sort(key=lambda update: (_REPORT_ORDER[update.news], update.item.title or ""))
     return found
