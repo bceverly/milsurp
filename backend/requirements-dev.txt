@@ -3,22 +3,22 @@
 # Testing
 pytest>=9.2.0
 pytest-cov>=7.1.0
-pytest-xdist>=3.8.0      # one worker per core in scripts/test-backend.sh
+pytest-xdist>=3.9.0      # one worker per core in scripts/test-backend.sh
 # Starlette's TestClient transport. Starlette >= 1.0 imports httpx2 and
 # emits a deprecation warning if it has to fall back to httpx — and this
 # project runs pytest with `filterwarnings = error`, so the fallback is a
 # hard failure. Both are listed because requirements.txt allows the whole
 # fastapi>=0.115,<1.0 range, which spans the change.
-httpx2>=2.16.2
+httpx2>=2.18.1
 httpx>=0.29.0            # fallback for pre-1.0 Starlette
 responses>=0.26.3          # stub HTTP for scraper tests
 
 # Linting and formatting
-ruff>=0.17.6
-black>=26.10.1
-mypy>=2.4.1
+ruff>=0.17.8
+black>=26.12.0
+mypy>=2.5.0
 bandit[toml]>=1.9.4      # security-focused static analysis
-types-PyYAML>=6.0.12.20261122
+types-PyYAML>=6.0.12.20261220
 types-requests>=2.33.0.20261030
 
 # An independent implementation of RFC 8188/8291, used by the web push tests to
@@ -26,4 +26,4 @@ types-requests>=2.33.0.20261030
 # those tests worth anything: a round trip against ourselves would agree with
 # whatever we had misread. Never shipped -- debian/rules deletes this file from
 # the package.
-http-ece>=1.2.1
+http-ece>=1.2.3
