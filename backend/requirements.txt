@@ -1,5 +1,5 @@
 # Web framework and server
-fastapi>=0.165.0,<1.0
+fastapi>=0.168.4,<1.0
 # Starlette is FastAPI's foundation, not imported here, and declared for the
 # same reason as urllib3 below: fastapi still allows 1.6.0, and everything
 # before 1.11.2 carries two advisories Snyk rates high --
@@ -7,17 +7,17 @@ fastapi>=0.165.0,<1.0
 # SNYK-PYTHON-STARLETTE-24633707 (CVE-2026-156195, fixed 1.11.2). pip-audit
 # did not know of either yet (2026-12-25), and production was on 1.10.0.
 starlette>=1.11.2
-uvicorn[standard]>=0.55.0,<1.0
+uvicorn[standard]>=0.58.0,<1.0
 # 0.0.36 or later: SNYK-PYTHON-PYTHONMULTIPART-24526747 (CVE-2026-154999),
 # rated high, is fixed there. Production was on 0.0.34 (2026-12-25).
-python-multipart>=0.0.36
+python-multipart>=0.0.37
 email-validator>=2.4.0
 
 # Database
 # 2.1 at least: the code relies on its typed Row unpacking (Result.tuples() is
 # deprecated there, and the warnings-as-errors suite fails on it), and the
 # annotations are written for its stubs -- mypy on 2.0 reads them differently.
-SQLAlchemy>=2.1.9,<3.0
+SQLAlchemy>=2.1.10,<3.0
 alembic>=1.20.1,<2.0
 # Mako is alembic's template engine (it renders new migration files), not
 # imported here, and declared for the same reason as urllib3 below: alembic
@@ -31,10 +31,10 @@ mako>=1.4.3
 # the test suite exercises both. Unused, it costs a few megabytes and nothing
 # at runtime. [binary] ships the libpq wheels, so there is no build step and no
 # libpq-dev to install.
-psycopg[binary]>=3.3.9
+psycopg[binary]>=3.3.10
 
 # Configuration
-PyYAML>=6.0.4
+PyYAML>=6.0.5
 
 # Security: Argon2id password hashing and JWT sessions
 argon2-cffi>=25.1.0
@@ -57,10 +57,10 @@ requests>=2.34.2
 # Snyk rates high -- SNYK-PYTHON-URLLIB3-20302844 (improper certificate
 # validation) and SNYK-PYTHON-URLLIB3-20302846 (allocation without limits),
 # both fixed in 2.8.0. pip-audit did not know of either yet (2026-10-02).
-urllib3>=2.8.0
+urllib3>=2.8.1
 beautifulsoup4>=4.15.0
-lxml>=6.2.0
-selenium>=4.54.0
+lxml>=6.2.1
+selenium>=4.55.0
 
 # OCR, for vendors that publish a scanned flyer instead of a catalog
 # (Hunter's Lodge). This is only the Python binding: it needs the `tesseract`
