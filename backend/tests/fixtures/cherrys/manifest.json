@@ -1,14 +1,10 @@
 {
   "slug": "cherrys",
-  "recorded_at": "2026-10-06T21:49:26+00:00",
+  "recorded_at": "2026-12-27T19:26:28+00:00",
   "pages": [
     {
-      "url": "http://www.cherrys.com/longguns.htm",
+      "url": "https://api.gocombine.com/api/stores/322/catalog?limit=100&offset=0",
       "file": "0001.html.gz"
-    },
-    {
-      "url": "http://www.cherrys.com/handguns.htm",
-      "file": "0002.html.gz"
     }
   ]
 }

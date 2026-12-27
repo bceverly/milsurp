@@ -106,8 +106,9 @@ class TestApexGunParts:
 class TestArmsOfAmerica:
     """Kits and four Swiss C&R rifles in; the modern builds out."""
 
-    def test_it_is_a_bigcommerce_shop(self):
-        assert issubclass(ArmsOfAmericaScraper, BigCommerceScraper)
+    def test_it_left_bigcommerce(self):
+        """The shop moved to a storefront of its own in December 2026."""
+        assert not issubclass(ArmsOfAmericaScraper, BigCommerceScraper)
 
     def test_it_reads_the_kits_and_the_surplus_rifles(self):
         assert [source["category"] for source in ArmsOfAmericaScraper.sources] == [

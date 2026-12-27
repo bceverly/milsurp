@@ -3199,7 +3199,7 @@ sections and a parser for one page, and, where the product page is worth
 reading, a parser for that. The walk, the de-duplication across sections,
 reading each product page once, and giving up on product pages after a run of
 failures rather than failing the scan are the base class's. David Condon,
-OldGuns.net, Horse Soldier and Cherry's are built on it.
+OldGuns.net, Horse Soldier and Arms of America are built on it.
 
 ## Testing
 

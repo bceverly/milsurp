@@ -58,7 +58,7 @@ the whole catalog as JSON to the widget that draws the grid. See
 | [J&G Sales](https://www.jgsales.com/) | `jg-sales` | WooCommerce **Store API** — the catalog as JSON, no browser and no detail fetch |
 | [SARCO, Inc.](https://www.sarcoinc.com/) | `sarco` | Searchanise base class — the search widget's own JSON API, plus a product-page fetch for the description the API truncates |
 | [Apex Gun Parts](https://www.apexgunparts.com/) | `apex-gun-parts` | Magento — ordinary pagination, because their robots.txt is empty. **Parts kits only; they sell no complete firearms** |
-| [Arms of America](https://armsofamerica.com/) | `arms-of-america` | BigCommerce — their parts kits and their four Swiss C&R rifles; their modern AK builds are left alone |
+| [Arms of America](https://armsofamerica.com/) | `arms-of-america` | Custom (`CatalogPagesScraper`) since the shop left BigCommerce in December 2026 — their parts kits and their four Swiss C&R rifles; their modern AK builds are left alone. Migration 0090 moved the stored listings from BigCommerce ids to path keys |
 | [Bowman Arms](https://bowmanarms.com/) | `bowman-arms` | BigCommerce — parts kits, which is all they list |
 | [DuPage Trading](https://dupagetrading.com/) | `dupage-trading` | BigCommerce — 20 bayonets and 3 WWII rifles; their grid renders each product twice |
 | [Atlantic Firearms](https://www.atlanticfirearms.com/) | `atlantic-firearms` | PrestaShop base class — three of their nine sections; the other six are gear and modern builds |
@@ -88,7 +88,7 @@ the whole catalog as JSON to the widget that draws the grid. See
 | [1898andB-4](https://www.1898andb-4.com/) | `1898-and-b4` | WooCommerce Store API — antique pistols and longarms, military and Civil War; "PENDING SALE" read as gone, a zero price as none |
 | [Merz Antique Firearms](https://www.merzantiques.com/) | `merz-antiques` | WooCommerce category pages (the Store API takes 2.7s a product) — Winchesters, Colts, Remingtons, Marlins and rare guns; the stock code and [A]/[M] class taken off titles |
 | [Shoot It](https://www.shootitllc.com/collectibles/curio-relic/) | `shoot-it` | BigCommerce — curio-and-relic and antique shelves: engraved Colts, Winchesters, lawman's guns |
-| [Cherry's Fine Guns](http://www.cherrys.com/longguns.htm) | `cherrys` | Custom (`CatalogPagesScraper`) — two spreadsheet-exported tables, over plain HTTP because the shop's HTTPS fails its handshake |
+| [Cherry's Fine Guns](https://www.cherrys.com/) | `cherrys` | GoCombine's public catalog JSON since the shop's December 2026 redesign (the spreadsheet-exported tables are gone); keyed by the shop's stock number, as before |
 | [LugerMan](https://lugerman.com/product-category/firearms/curio-and-relics/) | `lugerman` | WooCommerce Store API — Lugers and other collector pistols; raffle tickets left out |
 | [Moka's Raifus](https://mokasraifus.com/) | `mokas-raifus` | WooCommerce Store API — the gun shelf (118, suppressors and ADAR accessories left out) and, from 520 parts, only the 46 complete kits: original-barrel AK, PKM, StGW57, UK59 and a USGI M1A1 Thompson |
 | [Old Steel Arsenal](https://oldsteelarsenal.com/product-category/rifle/) | `old-steel-arsenal` | WooCommerce Store API — Rifles, Pistols, Revolvers and (since 2026-11-06) Shotguns; ~300, all priced, about half military (Finnish Mosins, K98ks, Hakims, Garands, police P6s). NFA and accessories left out |

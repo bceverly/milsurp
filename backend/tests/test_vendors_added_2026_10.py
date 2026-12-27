@@ -233,25 +233,58 @@ class TestHorseSoldier:
 
 
 class TestCherrys:
+    """The shop's GoCombine catalog, read since its December 2026 move."""
+
+    @staticmethod
+    def gun(**extra):
+        product = {
+            "id": 52,
+            "title": "Les Baer 1911 Custom Bullseye Wadcutter",
+            "description": '.45 caliber semi-auto pistol with 5" barrel.',
+            "category": "Handguns",
+            "tags": ["Stock 99333BON", "Les Baer", "Handgun", "Modern"],
+            "status": "PUBLISHED",
+            "listed": True,
+            "price_cents": 195000,
+            "images": [
+                {
+                    "storage_key": "https://media.gocombine.com/media/tenant/322/live/2",
+                    "display_order": 1,
+                },
+                {
+                    "storage_key": "https://media.gocombine.com/media/tenant/322/live/1",
+                    "display_order": 0,
+                },
+            ],
+        }
+        product.update(extra)
+        return product
+
+    def test_the_stock_number_stays_the_key(self):
+        """The same key the old spreadsheet tables gave, so stored listings carry on."""
+        item = cherrys.item_from_product(self.gun())
+        assert item.external_key == "99333BON"
+        assert item.url == "https://www.cherrys.com/commemoratives?gun=52"
+        assert (item.price, item.category) == (1950.0, "Handguns")
+        assert item.image_urls == [
+            "https://media.gocombine.com/media/tenant/322/live/1",
+            "https://media.gocombine.com/media/tenant/322/live/2",
+        ]
+
+    def test_a_product_with_no_stock_tag_falls_back_to_the_platform_id(self):
+        assert cherrys.item_from_product(self.gun(tags=["Les Baer"])).external_key == "GC52"
+
     @pytest.mark.parametrize(
-        ("description", "title"),
+        "change",
         [
-            (
-                "Ball & Williams Ballard Rifle, .44 Rimfire Single Shot",
-                "Ball & Williams Ballard Rifle",
-            ),
-            # A first clause too short to say what the gun is takes the next.
-            ("S&W, Model 10 Revolver, 38 Special", "S&W, Model 10 Revolver"),
+            {"category": "Accessories"},
+            {"status": "DRAFT"},
+            {"listed": False},
+            {"title": ""},
         ],
     )
-    def test_the_title_is_the_first_clause(self, description, title):
-        assert cherrys.title_of(description) == title
+    def test_what_is_not_a_gun_for_sale_is_left_out(self, change):
+        assert cherrys.item_from_product(self.gun(**change)) is None
 
-    def test_the_header_row_is_not_a_gun(self):
-        page = """<table>
-          <tr><td>STOCK#</td><td>DESCRIPTION</td><td>PRICE</td><td>PICTURES</td></tr>
-          <tr><td>99116</td><td>Belgian 16 Gauge Percussion Shotgun, Antique</td><td>$195.00</td>
-              <td><a href="stokpics2/99116.jpg">1</a></td></tr></table>"""
-        [item] = cherrys.parse_page(page, "http://www.cherrys.com/longguns.htm", "Long Guns")
-        assert (item.external_key, item.price) == ("99116", 195.0)
-        assert item.image_urls == ["http://www.cherrys.com/stokpics2/99116.jpg"]
+    def test_no_price_is_none_rather_than_zero(self):
+        assert cherrys.item_from_product(self.gun(price_cents=0)).price is None

@@ -1,14 +1,22 @@
 {
   "slug": "arms-of-america",
-  "recorded_at": "2026-09-16T13:58:28+00:00",
+  "recorded_at": "2026-12-27T19:34:00+00:00",
   "pages": [
     {
       "url": "https://armsofamerica.com/all-products/parts-kits/",
       "file": "0001.html.gz"
     },
     {
-      "url": "https://armsofamerica.com/rpg-bundle-pack/",
+      "url": "https://armsofamerica.com/romanian-mod64-rpk-ak47-parts-kit-no-barrel/",
       "file": "0002.html.gz"
+    },
+    {
+      "url": "https://armsofamerica.com/yugo-m70b-m64-ak47-fixed-stock-parts-kit-w-30rd-yugo-magazine/",
+      "file": "0003.html.gz"
+    },
+    {
+      "url": "https://armsofamerica.com/yugo-m72b1-rpk-7-62x39-stamped-parts-kit-headspaced/",
+      "file": "0004.html.gz"
     }
   ]
 }
