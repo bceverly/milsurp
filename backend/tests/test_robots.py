@@ -253,6 +253,32 @@ class TestAFailedFetchIsNotAnAnswer:
         assert cache.for_url("https://other.test/a").allows("/anything", UA)
         assert len(calls) == 2
 
+    def test_a_fetch_with_no_answer_is_noted_for_the_scan(self):
+        """No DNS, no connection, a timeout: the scan reads these afterwards to
+        ask whether the shop was down or the whole connection was."""
+        cache, _ = self.cache(OSError("Temporary failure in name resolution"))
+        cache.for_url("https://shop.test/a")
+        assert cache.network_failures == ["https://shop.test/robots.txt"]
+
+    def test_and_told_as_it_happens(self):
+        """So the scan can ask about the connection while it is still down."""
+        told = []
+
+        def no_route(_url):
+            raise OSError("no route to host")
+
+        cache = RobotsCache(no_route, on_network_failure=told.append)
+        cache.for_url("https://shop.test/a")
+        assert told == ["https://shop.test/robots.txt"]
+
+    @pytest.mark.parametrize("status", [429, 500, 503])
+    def test_but_a_server_that_answered_is_not(self, status):
+        """A 429 or a 5xx refuses the request just the same, but a server
+        answered it, which already proves the internet was there."""
+        cache, _ = self.cache(self.Response(status))
+        assert not cache.for_url("https://shop.test/a").allows("/anything", UA)
+        assert cache.network_failures == []
+
     #: The statuses that mean "not now": RFC 9309 calls 5xx unreachable, and a
     #: 429 says the same thing in a different range.
     NOT_NOW = [429, 500, 503]

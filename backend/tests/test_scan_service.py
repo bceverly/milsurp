@@ -10,6 +10,7 @@ import dataclasses
 from datetime import timedelta
 
 import pytest
+import requests
 from sqlalchemy import func, select, update
 
 from app.models import (
@@ -66,6 +67,14 @@ class FakeScraper(SiteScraper):
     #: Keys to ask the context about, and the sections it said they are under.
     ask_stored: list[str] = []
     saw_stored: dict = {}
+    #: Make this run's robots.txt fetch fail with no answer at all -- what a
+    #: machine without DNS sees. "warn" handles it the way most scrapers do
+    #: (skip the section, warn, carry on); "raise" lets the Disallowed escape.
+    robots_unreachable: str | None = None
+    #: Make an ordinary page request get no answer. "warn" catches it the way
+    #: a scraper skipping one section does; "raise" lets it end the run;
+    #: "browser" raises what Chrome raises for a name that will not resolve.
+    network_down: str | None = None
 
     def scrape(self, ctx):
         type(self).saw_stored_categories = set(ctx.stored_categories)
@@ -76,6 +85,35 @@ class FakeScraper(SiteScraper):
         type(self).saw_stored = {key: ctx.stored_category(key) for key in self.ask_stored}
         if self.raise_resting is not None:
             raise HostResting(self.base_url, self.raise_resting)
+        if self.network_down == "browser":
+            raise WebDriverException("unknown error: net::ERR_NAME_NOT_RESOLVED")
+        if self.network_down:
+
+            def no_answer(*_args, **_kwargs):
+                raise requests.ConnectionError("Temporary failure in name resolution")
+
+            ctx.session.request = no_answer
+            ctx.sleep = lambda _seconds: None
+            section = f"{self.base_url}rifles/"
+            if self.network_down == "raise":
+                ctx.get(section, retries=1)
+            try:
+                ctx.get(section, retries=1)
+            except ScrapeError as exc:
+                ctx.warn(f"section failed: {exc}")
+        if self.robots_unreachable:
+
+            def no_dns(_url):
+                raise OSError("Temporary failure in name resolution")
+
+            ctx.robots._fetch = no_dns
+            # The suite's config turns robots.txt off; this run is about it.
+            ctx.scraping = dataclasses.replace(ctx.scraping, obey_robots=True)
+            section = f"{self.base_url}rifles/"
+            if self.robots_unreachable == "raise":
+                ctx.get(section)
+            if not ctx.allowed(section):
+                ctx.warn(ctx.why_not(section))
         if self.raise_error:
             raise ScrapeError(self.raise_error)
         if self.warn_with:
@@ -123,6 +161,8 @@ def fake_site(clean_db, monkeypatch):
     FakeScraper.raise_resting = None
     FakeScraper.warn_with = None
     FakeScraper.fail_after = None
+    FakeScraper.robots_unreachable = None
+    FakeScraper.network_down = None
 
 
 def listing(key: str, price: float | None = 500.0, **overrides) -> ScrapedItem:
@@ -805,6 +845,166 @@ class TestScheduling:
         clean_db.refresh(stale)
         assert stale.status == ScanStatus.FAILED
         assert "did not finish" in stale.error_message
+
+
+class TestARunThatFoundTheConnectionDown:
+    """A robots.txt that would not come, and then nothing else would either.
+
+    On 2026-12-24 the production VM booted before its network was up. Every
+    scan's first request is a robots.txt, every one failed to resolve, and 89
+    shops were marked failing, mailed about and not tried again for a day --
+    with nothing wrong at any of them.
+    """
+
+    @pytest.fixture
+    def offline(self, monkeypatch, fake_site, clean_db):
+        from app import connectivity
+
+        monkeypatch.setattr(connectivity, "internet_reachable", lambda: False)
+        fake_site.scan_interval_minutes = 1440
+        clean_db.commit()
+        FakeScraper.robots_unreachable = "warn"
+        return fake_site
+
+    def test_the_run_says_offline_not_failed(self, offline, clean_db):
+        run = clean_db.get(ScanRun, scan_service.run_scan(offline.id))
+        assert run.status == ScanStatus.OFFLINE
+        assert run.error_message.startswith("Offline:")
+
+    def test_and_comes_back_in_about_an_hour(self, offline, clean_db):
+        scan_service.run_scan(offline.id)
+        clean_db.refresh(offline)
+        wait = as_utc(offline.next_scan_at) - as_utc(offline.last_scan_at)
+        assert timedelta(hours=1) <= wait <= timedelta(minutes=71)
+
+    def test_not_every_scan_in_the_same_minute(self, monkeypatch):
+        """Every scan in flight loses the connection together; the spread keeps
+        their retries from landing together too."""
+        draws = iter([0, int(scan_service.OFFLINE_RETRY_SPREAD_SECONDS)])
+        monkeypatch.setattr(scan_service.secrets, "randbelow", lambda _n: next(draws))
+        first = scan_service._offline_retry_seconds()
+        second = scan_service._offline_retry_seconds()
+        assert first == scan_service.OFFLINE_RETRY_SECONDS
+        assert second - first == scan_service.OFFLINE_RETRY_SPREAD_SECONDS
+
+    def test_nothing_is_delisted(self, offline, clean_db):
+        FakeScraper.robots_unreachable = None
+        FakeScraper.payload = [listing("a"), listing("b")]
+        scan_service.run_scan(offline.id)
+
+        FakeScraper.robots_unreachable = "warn"
+        FakeScraper.payload = [listing("a")]
+        scan_service.run_scan(offline.id)
+
+        active = clean_db.scalars(
+            select(Item.external_key).where(Item.site_id == offline.id, Item.is_active.is_(True))
+        ).all()
+        assert sorted(active) == ["a", "b"]
+
+    def test_it_is_not_a_success_either(self, offline, clean_db):
+        scan_service.run_scan(offline.id)
+        clean_db.refresh(offline)
+        assert offline.last_success_at is None
+
+    def test_and_starts_no_failure_alert(self, offline, clean_db):
+        scan_service.run_scan(offline.id)
+        clean_db.refresh(offline)
+        assert offline.scan_failing_since is None
+
+    def test_a_robots_txt_that_escapes_the_scraper_is_offline_too(self, offline, clean_db):
+        """The first request of a scan, refused because its rules never came,
+        and nothing in the scraper catching it."""
+        FakeScraper.robots_unreachable = "raise"
+        run = clean_db.get(ScanRun, scan_service.run_scan(offline.id))
+        assert run.status == ScanStatus.OFFLINE
+        clean_db.refresh(offline)
+        wait = as_utc(offline.next_scan_at) - as_utc(offline.last_scan_at)
+        assert wait <= timedelta(minutes=71)
+
+    def test_with_the_internet_there_it_is_the_shops_problem(self, offline, clean_db, monkeypatch):
+        """Only the connection being down earns the early retry. A shop whose
+        robots.txt will not come while everything else answers is that shop's
+        verdict, on its ordinary schedule."""
+        from app import connectivity
+
+        monkeypatch.setattr(connectivity, "internet_reachable", lambda: True)
+        run = clean_db.get(ScanRun, scan_service.run_scan(offline.id))
+        assert run.status == ScanStatus.PARTIAL
+        assert "could not read robots.txt" in run.error_message
+        clean_db.refresh(offline)
+        wait = as_utc(offline.next_scan_at) - as_utc(offline.last_scan_at)
+        assert wait == timedelta(minutes=1440)
+
+    def test_a_run_with_no_robots_failure_never_asks(self, fake_site, clean_db, monkeypatch):
+        """The probe costs nothing on a healthy scan, because it is not made."""
+        from app import connectivity
+
+        def must_not_ask():
+            raise AssertionError("asked about connectivity with no robots.txt failure")
+
+        monkeypatch.setattr(connectivity, "internet_reachable", must_not_ask)
+        FakeScraper.payload = [listing("a")]
+        run = clean_db.get(ScanRun, scan_service.run_scan(fake_site.id))
+        assert run.status == ScanStatus.SUCCESS
+
+
+class WebDriverException(Exception):
+    """Stands in for selenium's, which is matched by name rather than imported."""
+
+
+class TestAnyRequestThatGetsNoAnswer:
+    """Not only robots.txt: a page, a browser load, or the error that ends the
+    run. The connection does not care which request it drops."""
+
+    @pytest.fixture
+    def offline(self, monkeypatch, fake_site, clean_db):
+        from app import connectivity
+
+        monkeypatch.setattr(connectivity, "internet_reachable", lambda: False)
+        fake_site.scan_interval_minutes = 1440
+        clean_db.commit()
+        return fake_site
+
+    @pytest.mark.parametrize("mode", ["warn", "raise", "browser"])
+    def test_a_page_the_browser_or_the_last_error_offline_is_offline(self, offline, clean_db, mode):
+        FakeScraper.network_down = mode
+        run = clean_db.get(ScanRun, scan_service.run_scan(offline.id))
+        assert run.status == ScanStatus.OFFLINE
+        clean_db.refresh(offline)
+        wait = as_utc(offline.next_scan_at) - as_utc(offline.last_scan_at)
+        assert timedelta(hours=1) <= wait <= timedelta(minutes=71)
+        assert offline.scan_failing_since is None
+
+    def test_a_drop_in_the_middle_counts_though_it_is_back_by_the_end(
+        self, monkeypatch, fake_site, clean_db
+    ):
+        """Asked when the request fails, not only when the scan ends: the
+        sections a ten-minute outage cost are unread either way."""
+        from app import connectivity
+
+        answers = iter([False, True, True])
+        monkeypatch.setattr(connectivity, "internet_reachable", lambda: next(answers))
+        fake_site.scan_interval_minutes = 1440
+        clean_db.commit()
+        FakeScraper.network_down = "warn"
+        run = clean_db.get(ScanRun, scan_service.run_scan(fake_site.id))
+        assert run.status == ScanStatus.OFFLINE
+
+    def test_with_the_internet_there_a_dead_page_is_the_shops(self, fake_site, clean_db):
+        FakeScraper.network_down = "warn"
+        run = clean_db.get(ScanRun, scan_service.run_scan(fake_site.id))
+        assert run.status == ScanStatus.PARTIAL
+
+    def test_an_error_that_is_not_the_network_never_asks(self, fake_site, clean_db, monkeypatch):
+        from app import connectivity
+
+        def must_not_ask():
+            raise AssertionError("asked about connectivity for a non-network failure")
+
+        monkeypatch.setattr(connectivity, "internet_reachable", must_not_ask)
+        FakeScraper.raise_error = "vendor returned 503"
+        run = clean_db.get(ScanRun, scan_service.run_scan(fake_site.id))
+        assert run.status == ScanStatus.FAILED
 
 
 class TestARunThatNeverAskedComesBackSoon:

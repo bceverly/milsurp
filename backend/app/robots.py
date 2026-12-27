@@ -230,15 +230,29 @@ class RobotsCache:
     """
 
     def __init__(
-        self, fetch, *, ttl: float = CACHE_SECONDS, failure_ttl: float = FAILURE_SECONDS
+        self,
+        fetch,
+        *,
+        ttl: float = CACHE_SECONDS,
+        failure_ttl: float = FAILURE_SECONDS,
+        on_network_failure=None,
     ) -> None:
         self._fetch = fetch
+        #: Told the URL of each robots.txt that got no answer, as it happens,
+        #: so the scan can ask about the connection while it is still down.
+        self._on_network_failure = on_network_failure
         self._ttl = ttl
         self._failure_ttl = failure_ttl
         self._cache: dict[str, tuple[float, Robots]] = {}
         #: Hosts whose robots.txt could not be fetched, and when: the request
         #: is refused without asking again until FAILURE_SECONDS have passed.
         self._failed: dict[str, tuple[float, Robots]] = {}
+        #: Every robots.txt whose fetch failed without an answer -- no DNS, no
+        #: connection, a timeout -- as opposed to one that answered 429 or 5xx.
+        #: The scan reads this afterwards to ask whether the shop was down or
+        #: the whole connection was (see app.connectivity): a server that
+        #: answered at all has already proved the second one false.
+        self.network_failures: list[str] = []
 
     def for_url(self, url: str) -> Robots:
         parts = urlparse(url)
@@ -285,6 +299,9 @@ class RobotsCache:
             # than "disallows", and so for_url() does not remember a dropped
             # connection as this host's rules.
             log.warning("Could not fetch %s; treating the site as off limits.", url)
+            self.network_failures.append(url)
+            if self._on_network_failure is not None:
+                self._on_network_failure(url)
             return Robots.denying_everything(reachable=False)
 
         status = getattr(response, "status_code", 0)

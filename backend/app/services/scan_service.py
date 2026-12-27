@@ -18,6 +18,7 @@ pick it up anyway.
 from __future__ import annotations
 
 import os
+import secrets
 import socket
 import threading
 import time
@@ -28,6 +29,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import case, delete, func, select, update
 from sqlalchemy.orm import Session
 
+from .. import connectivity
 from ..config import Config, get_config
 from ..database import session_scope
 from ..models import (
@@ -1538,6 +1540,62 @@ MIN_RETRY_MINUTES = 5
 RETRY_MARGIN_SECONDS = 30
 
 
+#: How long a scan that found the connection down waits before trying again.
+#:
+#: An hour: long enough that a house whose connection is out is not retrying
+#: ninety shops every few minutes, short enough that a router reboot at two in
+#: the morning costs an hour of listings rather than the day an ordinary
+#: failure waits.
+OFFLINE_RETRY_SECONDS = 3600.0
+
+#: Up to this much more, chosen at random per scan. Every scan in flight loses
+#: the connection together, and without a spread they would all come back in
+#: the same minute -- the bunching that staggered schedules exist to avoid.
+OFFLINE_RETRY_SPREAD_SECONDS = 600.0
+
+
+def _found_offline(
+    ctx: ScrapeContext, log: Callable[[str], None], exc: BaseException | None = None
+) -> bool:
+    """Whether what went wrong in this run was the connection, not the shop.
+
+    Asked only when something in the run got no answer at all -- a robots.txt,
+    a page, a browser load, or the exception that ended the run (see
+    :func:`~app.scrapers.is_network_failure`). An HTTP error status never
+    counts: a server that answered proves the internet is there. Then the run
+    is offline if :mod:`app.connectivity` found nothing reachable either at the
+    moment of a failure (``ctx.went_offline``) or now.
+    """
+    if exc is not None:
+        ctx.note_network_failure(
+            getattr(exc, "url", None) or "the request that ended the scan", exc
+        )
+    failures = ctx.network_failures
+    if not failures:
+        return False
+    if not ctx.went_offline and connectivity.internet_reachable():
+        return False
+    more = f" and {len(failures) - 1} more" if len(failures) > 1 else ""
+    log(
+        f"Could not reach {failures[0]}{more}, and none of several unrelated sites "
+        "answered either: this machine lost its connection, not the shop. Nothing is "
+        "being de-listed, and the scan tries again in about an hour."
+    )
+    return True
+
+
+def _offline_retry_seconds() -> float:
+    # secrets rather than random, which this codebase does not import at all
+    # (tests/test_lucky13.py); whole seconds are plenty for a schedule.
+    return OFFLINE_RETRY_SECONDS + secrets.randbelow(int(OFFLINE_RETRY_SPREAD_SECONDS) + 1)
+
+
+OFFLINE_MESSAGE = (
+    "Offline: requests got no answer and no other site answered either, so the "
+    "connection was down rather than the shop. Retried in about an hour."
+)
+
+
 def schedule_next(
     site: Site, from_time: datetime | None = None, *, retry_in_seconds: float | None = None
 ) -> None:
@@ -1549,6 +1607,7 @@ def schedule_next(
     spends a day of a shop's listings on a pause that was at most an hour --
     which is exactly what Checkpoint Charlie's did: thirteen sections skipped
     in under a second, every morning, and the next attempt set for tomorrow.
+    A run that found the connection down (OFFLINE_RETRY_SECONDS) uses it too.
 
     Never later than the ordinary interval, and never sooner than
     MIN_RETRY_MINUTES.
@@ -1844,8 +1903,12 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
                 # nine would de-list those five. Fixing that properly needs a
                 # scraper to distinguish "this section was refused" from "this
                 # product page was refused", which it cannot yet say.
-                held_back = bool(ctx.warnings) and not seen_keys
-                if held_back:
+                # Before anything is de-listed: an offline run read nothing
+                # because nothing could be reached, and that is not the shop
+                # having emptied its shelves.
+                offline = _found_offline(ctx, log)
+                held_back = offline or (bool(ctx.warnings) and not seen_keys)
+                if held_back and not offline:
                     log(
                         "Nothing was read and the run warned, so no listing is "
                         "being de-listed: an unreadable catalog is not an empty one."
@@ -1885,7 +1948,8 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
 
                 _propose_armory_rows(session, site, seen_keys, log)
 
-                images = _download_photos(session, site, ctx, config)
+                # Skipped offline: every photograph would wait out a timeout.
+                images = 0 if offline else _download_photos(session, site, ctx, config)
 
                 run.items_found = len(seen_keys)
                 run.items_new = created
@@ -1894,17 +1958,22 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
                 run.price_changes = changes
                 run.price_drops = len(dropped_keys)
                 run.images_downloaded = images
-                run.status = ScanStatus.PARTIAL if ctx.warnings else ScanStatus.SUCCESS
-                if ctx.warnings:
-                    run.error_message = "; ".join(ctx.warnings[:10])
-                site.last_success_at = utcnow()
+                if offline:
+                    run.status = ScanStatus.OFFLINE
+                    run.error_message = OFFLINE_MESSAGE
+                    retry_in_seconds = _offline_retry_seconds()
+                else:
+                    run.status = ScanStatus.PARTIAL if ctx.warnings else ScanStatus.SUCCESS
+                    if ctx.warnings:
+                        run.error_message = "; ".join(ctx.warnings[:10])
+                    site.last_success_at = utcnow()
                 session.commit()
                 # A shop that publishes its stock as one advertisement at a time
                 # has news the day a new one is read, so it is mailed now rather
                 # than left for the digest. Only after listings were stored, and
                 # never allowed to fail the scan that found them: the catalog is
                 # already committed and is the part that matters.
-                if getattr(scraper, "announces_new_catalog", False) and created:
+                if getattr(scraper, "announces_new_catalog", False) and created and not offline:
                     try:
                         mailed = flyer_alert.announce(session, site, partial=bool(ctx.warnings))
                         if mailed:
@@ -1938,10 +2007,19 @@ def run_scan(  # noqa: PLR0912,PLR0915 - one linear scan lifecycle; see ROADMAP
                 # committed -- the loop commits as it goes -- so nothing kept
                 # is lost here.
                 session.rollback()
-                run.status = ScanStatus.FAILED
-                run.error_message = f"{type(exc).__name__}: {exc}"
-                log(f"Scan failed: {run.error_message}")
-                log(traceback.format_exc(limit=6))
+                if _found_offline(ctx, log, exc):
+                    # Any request that got no answer, the browser's included,
+                    # or an unguarded Disallowed: the first request of the
+                    # scan, refused because its robots.txt never arrived.
+                    run.status = ScanStatus.OFFLINE
+                    run.error_message = OFFLINE_MESSAGE
+                    retry_in_seconds = _offline_retry_seconds()
+                    log(f"Scan stopped: {type(exc).__name__}: {exc}")
+                else:
+                    run.status = ScanStatus.FAILED
+                    run.error_message = f"{type(exc).__name__}: {exc}"
+                    log(f"Scan failed: {run.error_message}")
+                    log(traceback.format_exc(limit=6))
             finally:
                 ctx.close()
                 run.finished_at = utcnow()

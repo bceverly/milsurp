@@ -8,6 +8,8 @@ const SCAN_STATUS = {
   partial: { tone: "warning", label: "Partial", Icon: Warning },
   failed: { tone: "danger", label: "Failed", Icon: X },
   canceled: { tone: "neutral", label: "Canceled", Icon: X },
+  // The connection was down, not the shop; retried in about an hour.
+  offline: { tone: "neutral", label: "Offline", Icon: Clock },
 };
 
 export function ScanStatusChip({ status, size = 13 }) {

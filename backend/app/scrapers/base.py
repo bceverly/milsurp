@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import re
+import socket
 import time
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
@@ -30,11 +31,46 @@ from urllib.parse import urlparse
 import requests
 from bs4 import BeautifulSoup, Tag
 
+from .. import connectivity
 from ..config import Config, ScrapingConfig
 from ..robots import RobotsCache
 from ..services import cooldown, platform_rest
 
 log = logging.getLogger("milsurp.scrapers")
+
+
+#: What Chrome says when a page could not be loaded at all, as opposed to
+#: loaded and found wanting: net::ERR_NAME_NOT_RESOLVED,
+#: net::ERR_INTERNET_DISCONNECTED, net::ERR_CONNECTION_TIMED_OUT and the rest.
+_CHROME_NETWORK_ERROR = "net::ERR_"
+
+
+def is_network_failure(exc: BaseException | None) -> bool:
+    """Whether this failure got no answer from the server at all.
+
+    No DNS, a refused or reset connection, a timeout -- in requests, in a raw
+    socket, or in the browser. An HTTP error status is *not* one: a server
+    that answered 500 proved the connection works. The cause chain is walked
+    because the error a scraper finally raises is often its own wrapper around
+    the one that matters.
+    """
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, requests.ConnectionError | requests.Timeout):
+            return True
+        if not isinstance(exc, requests.RequestException) and isinstance(
+            exc, socket.gaierror | ConnectionError | TimeoutError
+        ):
+            return True
+        # Selenium's exceptions are matched by name: importing selenium here
+        # would load a browser stack into every scan that never uses one.
+        if _CHROME_NETWORK_ERROR in str(exc) and any(
+            cls.__name__ == "WebDriverException" for cls in type(exc).__mro__
+        ):
+            return True
+        exc = exc.__cause__ or exc.__context__
+    return False
 
 
 @dataclass
@@ -241,7 +277,16 @@ class ScrapeContext:
         #: One robots.txt per site per scan, fetched through this context's own
         #: session so it is asked for under the same identity the rules are
         #: then applied to.
-        self.robots = RobotsCache(self._fetch_robots)
+        self.robots = RobotsCache(self._fetch_robots, on_network_failure=self._network_failed)
+        #: Every URL whose request got no answer at all, in order, once each.
+        #: See note_network_failure().
+        self._network_failures: dict[str, None] = {}
+        #: Whether app.connectivity found this machine offline at the moment
+        #: one of those failures happened. Asked then rather than only when
+        #: the scan ends, because a connection that drops for ten minutes in
+        #: the middle of a sixteen-minute scan is back by the end of it, and
+        #: the sections it cost are just as unread.
+        self.went_offline = False
         #: Per host, a pace slower than the one we started with, because the
         #: host asked for it with a 429. See _slow_down().
         self._slowed: dict[str, float] = {}
@@ -542,6 +587,30 @@ class ScrapeContext:
         agent = self.scraping.user_agent_for(_host_of(url))
         return {} if agent == self.scraping.user_agent else {"User-Agent": agent}
 
+    @property
+    def network_failures(self) -> list[str]:
+        """The URLs this scan could not reach at all, robots.txt included."""
+        return list(self._network_failures)
+
+    def note_network_failure(self, url: str, exc: BaseException | None) -> bool:
+        """Record ``exc`` against ``url`` if it got no answer; say whether it did.
+
+        Called by the HTTP layer on every failed attempt, and by a scraper
+        that catches a browser error it means to survive -- so a scan that
+        carries on past an outage still knows it happened.
+        """
+        if not is_network_failure(exc):
+            return False
+        self._network_failed(url)
+        return True
+
+    def _network_failed(self, url: str) -> None:
+        self._network_failures.setdefault(url, None)
+        # Cached for a minute, so a long outage costs one probe a minute, and
+        # a healthy connection answers in the time of one TCP handshake.
+        if not self.went_offline and not connectivity.internet_reachable():
+            self.went_offline = True
+
     def _fetch_robots(self, url: str) -> requests.Response:
         """Fetch a robots.txt, without consulting robots.txt about it."""
         return self.session.get(
@@ -622,6 +691,7 @@ class ScrapeContext:
             except requests.RequestException as exc:
                 last_error = exc
                 self._last_request_at = time.monotonic()
+                self.note_network_failure(url, exc)
                 if attempt < attempts - 1:
                     self.sleep(self._backoff(url, exc, attempt))
             else:

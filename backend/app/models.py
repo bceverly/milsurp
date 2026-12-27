@@ -68,6 +68,12 @@ class ScanStatus(str, enum.Enum):
     PARTIAL = "partial"  # finished, but some pages or images failed
     FAILED = "failed"
     CANCELED = "canceled"
+    #: Something in the scan got no answer at all, and then none of several
+    #: unrelated sites could be reached either: the connection was down, not
+    #: the shop.
+    #: Says nothing about the vendor, so it neither starts nor clears a
+    #: failure alert, and it is retried in an hour. See app.connectivity.
+    OFFLINE = "offline"
 
 
 class EmailStatus(str, enum.Enum):

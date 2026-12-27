@@ -164,6 +164,31 @@ def _forget_host_cooldowns():
 
 
 @pytest.fixture(autouse=True)
+def _no_connectivity_probes():
+    """Answer "online" without leaving the machine.
+
+    A scan whose robots.txt fetch fails asks app.connectivity whether the
+    internet is there, and the real answer would knock on four public sites
+    from inside the test suite -- slowly, and differently on a laptop on a
+    train. With no probes the check answers True, which is what every test that
+    is not about being offline wants; the ones that are say so themselves.
+    """
+    # Saved and restored by hand, not through ``monkeypatch``: an autouse
+    # fixture that asks for monkeypatch sets it up before a test module's own
+    # autouse fixtures, and so tears the test's patches down after theirs --
+    # test_cooldown's cleanup then ran against the broken session_scope its
+    # test had installed.
+    from app import connectivity
+
+    probes = connectivity.PROBES
+    connectivity.PROBES = ()
+    connectivity.forget()
+    yield
+    connectivity.PROBES = probes
+    connectivity.forget()
+
+
+@pytest.fixture(autouse=True)
 def _forget_compiled_manufacturers():
     """Drop the process-wide maker registry between tests.
 

@@ -59,9 +59,11 @@ log = logging.getLogger("milsurp.scanalerts")
 HEALTHY = (ScanStatus.SUCCESS, ScanStatus.PARTIAL)
 
 #: Statuses that say nothing about the vendor and so never move the state. A
-#: canceled scan is an administrator pressing stop, and a running one has not
-#: finished having an opinion.
-IGNORED = (ScanStatus.CANCELED, ScanStatus.RUNNING)
+#: canceled scan is an administrator pressing stop, a running one has not
+#: finished having an opinion, and an offline one never reached the internet,
+#: let alone the shop -- on 2026-12-24 a VM that booted before its network
+#: was up would otherwise have reported 89 shops broken at once.
+IGNORED = (ScanStatus.CANCELED, ScanStatus.RUNNING, ScanStatus.OFFLINE)
 
 
 def admin_addresses(session: Session) -> list[str]:

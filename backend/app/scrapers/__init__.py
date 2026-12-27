@@ -30,6 +30,7 @@ from .base import (
     ScrapedItem,
     ScrapeError,
     SiteScraper,
+    is_network_failure,
 )
 from .bereli import BereliScraper
 from .botach import BotachScraper
@@ -274,5 +275,6 @@ __all__ = [
     "available_slugs",
     "get_scraper",
     "get_scraper_class",
+    "is_network_failure",
     "iter_scrapers",
 ]

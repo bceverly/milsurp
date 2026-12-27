@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import dataclasses
+import socket
 
 import pytest
+import requests
 import responses
 
-from app.scrapers import Disallowed, ScrapeContext
+from app.scrapers import Disallowed, ScrapeContext, is_network_failure
 from app.scrapers.base import ScrapeError
 
 SITE = "https://shop.test"
@@ -469,3 +471,84 @@ class TestZeroIsNotAPrice:
         from app.scrapers.shopify import price_now
 
         assert price_now({"variants": [{"price": "0.00"}]}) is None
+
+
+class TestWhichFailuresGotNoAnswer:
+    """is_network_failure: the line between "the server said no" and "nothing
+    said anything", which decides whether a scan asks about the connection."""
+
+    class WebDriverException(Exception):
+        pass
+
+    @pytest.mark.parametrize(
+        "exc",
+        [
+            requests.ConnectionError("Temporary failure in name resolution"),
+            requests.Timeout("read timed out"),
+            requests.exceptions.ConnectTimeout("connect timed out"),
+            socket.gaierror(-3, "Temporary failure in name resolution"),
+            ConnectionResetError("reset by peer"),
+            TimeoutError("timed out"),
+        ],
+        ids=[
+            "requests-connection",
+            "requests-timeout",
+            "connect-timeout",
+            "dns",
+            "reset",
+            "timeout",
+        ],
+    )
+    def test_no_answer(self, exc):
+        assert is_network_failure(exc)
+
+    def test_chrome_could_not_load_the_page(self):
+        assert is_network_failure(
+            self.WebDriverException("unknown error: net::ERR_INTERNET_DISCONNECTED")
+        )
+
+    def test_but_another_browser_error_is_not(self):
+        assert not is_network_failure(self.WebDriverException("no such element: .product"))
+
+    def test_an_http_error_status_is_an_answer(self):
+        response = requests.Response()
+        response.status_code = 503
+        assert not is_network_failure(requests.HTTPError("503", response=response))
+
+    def test_a_wrapper_is_seen_through(self):
+        outer = ScrapeError("section failed")
+        outer.__cause__ = requests.ConnectionError("no route to host")
+        assert is_network_failure(outer)
+
+    def test_an_ordinary_bug_is_not(self):
+        assert not is_network_failure(ValueError("could not parse price"))
+        assert not is_network_failure(None)
+
+    @responses.activate
+    def test_the_http_layer_records_it(self, app_config):
+        responses.add(
+            responses.GET,
+            "https://shop.test/rifles/",
+            body=requests.ConnectionError("Temporary failure in name resolution"),
+        )
+        ctx = ScrapeContext(app_config)
+        ctx.sleep = lambda _seconds: None
+        try:
+            with pytest.raises(ScrapeError):
+                ctx.get("https://shop.test/rifles/", retries=2)
+        finally:
+            ctx.close()
+        assert ctx.network_failures == ["https://shop.test/rifles/"]
+        assert not ctx.went_offline
+
+    @responses.activate
+    def test_but_not_a_server_that_answered(self, app_config):
+        responses.add(responses.GET, "https://shop.test/rifles/", status=500)
+        ctx = ScrapeContext(app_config)
+        ctx.sleep = lambda _seconds: None
+        try:
+            with pytest.raises(ScrapeError):
+                ctx.get("https://shop.test/rifles/", retries=1)
+        finally:
+            ctx.close()
+        assert ctx.network_failures == []

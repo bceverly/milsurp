@@ -391,7 +391,10 @@ class RoyalTigerScraper(SiteScraper):
                 except ScrapeError:
                     raise
                 except Exception as exc:
-                    # A single broken section should not lose the whole run.
+                    # A single broken section should not lose the whole run,
+                    # but a section lost to the connection must still be
+                    # known as one: see ScrapeContext.note_network_failure.
+                    ctx.note_network_failure(section.url, exc)
                     ctx.warn(f"section '{section.name}' failed: {exc}")
 
         items = list(found.values())

@@ -273,3 +273,45 @@ class TestTheHttpLayerReportsIt:
         finally:
             ctx.close()
         assert any("platform now resting for a week" in w for w in ctx.warnings)
+
+
+class TestOnlyARefusalCountsTowardsARest:
+    """A week of silence is for a platform that asked for it, with a 429.
+
+    Connections that fail, names that do not resolve and servers that break
+    say nothing about whether this address is asking too often, and on a night
+    the house loses its connection every Shopify shop fails at once -- which,
+    if it counted, would be a platform rest bought by a router.
+    """
+
+    @pytest.mark.parametrize(
+        "failure",
+        [
+            {"body": ConnectionError("Temporary failure in name resolution")},
+            {"body": TimeoutError("timed out")},
+            {"status": 500},
+            {"status": 503},
+            {"status": 403},
+        ],
+        ids=["no-dns", "timeout", "500", "503", "403"],
+    )
+    @responses.activate
+    def test_every_shopify_shop_failing_together_rests_nothing(
+        self, shops, mailed, app_config, clean_db, failure
+    ):
+        urls = [_url(slug) for slug in SHOPIFY]
+        for url in urls:
+            responses.add(responses.GET, url, **failure)
+        ctx = ScrapeContext(app_config)
+        try:
+            with mock.patch.object(ctx, "sleep"):
+                for url in urls:
+                    with pytest.raises(Exception):  # noqa: B017
+                        ctx.get(url, retries=1)
+        finally:
+            ctx.close()
+
+        clean_db.expire_all()
+        assert clean_db.execute(select(PlatformRefusal)).scalars().all() == []
+        assert _rest_rows(clean_db) == {}
+        mailed.assert_not_called()
