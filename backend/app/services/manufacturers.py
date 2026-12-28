@@ -23,6 +23,7 @@ placing it, not just naming it.
 
 from __future__ import annotations
 
+import functools
 import logging
 import re
 import threading
@@ -38,6 +39,21 @@ log = logging.getLogger("milsurp.manufacturers")
 
 #: A compiled rule: the canonical name, and what matches it.
 Rule = tuple[str, re.Pattern[str]]
+
+
+@functools.lru_cache(maxsize=32_768)
+def compiled(source: str, flags: int = 0) -> re.Pattern[str]:
+    """``re.compile``, remembered across rebuilds of the rule caches.
+
+    Every armory edit throws the model rules away and the next match compiles
+    them all again: about 8,600 patterns for production's armory, two to a
+    model. ``re`` keeps only 512, so none of them survived, and compiling was
+    four fifths of the rebuild. Promoting a whole queue in batches of 200 paid
+    it once a batch, more each time as the approved side grew: 12 seconds on a
+    developer's machine and over a minute on a loaded CI runner (2026-12-28).
+    A row nobody edited spells the same pattern it did, so it is found here.
+    """
+    return re.compile(source, flags)
 
 
 def spelling_body(text: str) -> str:
@@ -72,7 +88,7 @@ def pattern_for(spellings: list[str]) -> re.Pattern[str]:
     # \b does not do anything useful next to "&" or ".", so the boundary is
     # asserted only where the spelling actually starts or ends with a word
     # character -- otherwise "S&W" would never match at all.
-    return re.compile(rf"(?<!\w)(?:{body})(?!\w)", re.IGNORECASE)
+    return compiled(rf"(?<!\w)(?:{body})(?!\w)", re.IGNORECASE)
 
 
 #: Firms that also have a cartridge named after them. A title carrying one of

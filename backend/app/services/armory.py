@@ -166,7 +166,7 @@ def caliber_pattern(spellings: list[str]) -> re.Pattern[str]:
     if not alternatives:
         return re.compile(r"(?!)")  # matches nothing
     body = "|".join(_caliber_spelling(text) for text in alternatives)
-    return re.compile(rf"(?<![\w.])(?:{body})(?!\w)", re.IGNORECASE)
+    return manufacturers.compiled(rf"(?<![\w.])(?:{body})(?!\w)", re.IGNORECASE)
 
 
 def _caliber_rules(
@@ -409,7 +409,7 @@ def _with_suffix(pattern: re.Pattern[str]) -> re.Pattern[str] | None:
     tail = r"(?!\w)"
     if not source.endswith(tail):  # pragma: no cover - every rule comes from pattern_for
         return None
-    return re.compile(
+    return manufacturers.compiled(
         source[: -len(tail)] + rf"(?:(?<=\d)(?!{_NOT_A_SUFFIX})[A-Za-z][A-Za-z0-9]*)?" + tail,
         pattern.flags,
     )

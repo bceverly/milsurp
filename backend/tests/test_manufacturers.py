@@ -72,6 +72,12 @@ class TestSpellingsAreLiteral:
         assert not service.pattern_for([]).search("Mauser")
         assert not service.pattern_for(["   "]).search("Mauser")
 
+    def test_a_rebuild_reuses_what_it_compiled_before(self):
+        """Promoting a queue in batches rebuilt every model's pattern once a
+        batch, and compiling them was four fifths of the time (2026-12-28)."""
+        first = service.pattern_for(["Mosin-Nagant M44", "M44"])
+        assert service.pattern_for(["M44", "Mosin-Nagant M44"]) is first
+
 
 class TestOrderDecides:
     def test_the_first_rule_that_matches_wins(self):
